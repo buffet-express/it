@@ -12,7 +12,7 @@
 // scope real del Service Worker (self.registration.scope), así el mismo
 // sw.js funciona igual en https://USUARIO.github.io/REPO/ que en
 // https://tu-dominio.cl/ sin tener que mantener dos versiones.
-const CACHE = 'itcontrol-v62'; // v62: logo e iconos Buffet Express
+const CACHE = 'itcontrol-v63'; // v63: notificaciones Buffet Express
 const BASE = self.registration.scope; // termina siempre en "/"
 const ASSETS_PRECARGA = [
     BASE,
@@ -103,7 +103,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
     let d = {};
     try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
-    const title = d.title || 'ITControl';
+    const title = d.title || 'Buffet Express';
     const opts = {
           body: d.body || '',
           icon: BASE + 'icon-192.png',

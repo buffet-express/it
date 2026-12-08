@@ -952,7 +952,39 @@ const tipoBadge = t => {
   const m={'Mantencion Preventiva':'bb','Mejora':'bp','Reparacion':'by','Cambio de Estado':'bgr','Software':'bg','Mantencion Correctiva':'br','Cambio de Pieza':'bo'};
   return '<span class="badge '+(m[t]||'bgr')+'">'+t+'</span>';
 };
-const quienBadge = q => q==='yo'?'<span class="badge bb">Yo financié</span>':'<span class="badge bgr">Cliente pagó</span>';
+// ¿Quién pagó? financiador = 'yo' (pagó una persona → se le reembolsa) o
+// 'cliente' (pagó la empresa). quien_pago guarda el NOMBRE de la persona que
+// pagó (antes guardaba 'yo', que se muestra como "Persona (sin nombre)").
+const _quienEsEmpresa = c => (c.financiador||c.quien_pago) === 'cliente';
+const quienNombre = x => {
+  const c = (typeof x==='object' && x) ? x : { quien_pago:x, financiador:x };
+  if (_quienEsEmpresa(c)) return 'Empresa';
+  const q = c.quien_pago;
+  return (!q || q==='yo') ? 'Persona (sin nombre)' : q;
+};
+const quienBadge = x => {
+  const c = (typeof x==='object' && x) ? x : { quien_pago:x, financiador:x };
+  return _quienEsEmpresa(c) ? '<span class="badge bgr">Empresa</span>' : '<span class="badge bb">'+escHtml(quienNombre(c))+'</span>';
+};
+// Opciones del selector: cada usuario activo de la empresa + "Empresa".
+function quienOpts(c) {
+  c = c || {};
+  const esEmp = _quienEsEmpresa(c) && (c.financiador||c.quien_pago);
+  const actual = (!esEmp && c.quien_pago && c.quien_pago!=='yo') ? c.quien_pago : (c.financiador ? '' : (currentUser?.nombre||''));
+  const nombres = [...new Set((DB.usuarios||[])
+    .filter(u => u.activo !== false && (u.co === DB.co || u.co === 'todas'))
+    .map(u => (u.nombre||u.email||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  if (actual && !nombres.includes(actual)) nombres.unshift(actual);
+  return nombres.map(n => '<option value="p:'+escHtml(n)+'"'+(n===actual?' selected':'')+'>'+escHtml(n)+' (se le reembolsa)</option>').join('') +
+    (c.quien_pago==='yo' && !esEmp ? '<option value="yo" selected>Persona (sin nombre)</option>' : '') +
+    '<option value="cliente"'+(esEmp?' selected':'')+'>Empresa (pagó directo)</option>';
+}
+// Convierte el valor del selector en { financiador, quien_pago }.
+function leerQuien(v) {
+  if (v === 'cliente') return { financiador:'cliente', quien_pago:'cliente' };
+  if (v && v.startsWith('p:')) return { financiador:'yo', quien_pago:v.slice(2) };
+  return { financiador:'yo', quien_pago: v==='yo' ? 'yo' : (currentUser?.nombre||'yo') };
+}
 
 // TOAST
 const toast = (msg,type) => {
@@ -1060,7 +1092,7 @@ const getAlerts = () => {
 const getFinancial = () => {
   const all=DB.compras;
   // Me deben: yo pague + rendicion pendiente
-  const meDeben=all.filter(c=>c.quien_pago==='yo'&&normEstadoPago(c)==='rendicion_pendiente');
+  const meDeben=all.filter(c=>!_quienEsEmpresa(c)&&normEstadoPago(c)==='rendicion_pendiente');
   const meDebo=all.filter(c=>normEstadoPago(c)==='pendiente_pago');
   const devoluciones=all.filter(c=>normEstadoPago(c)==='devolucion');
   return {
@@ -2664,7 +2696,7 @@ function guardarCompraRapida(eqId) {
     num_doc:  $('crNDoc')?.value || '',
     fecha:    $('crFecha')?.value || new Date().toISOString().slice(0,10),
     monto:    parseInt($('crMonto')?.value) || 0,
-    financiador:'yo', quien_pago:'yo',
+    financiador:'yo', quien_pago:(currentUser?.nombre||'yo'),
     forma_pago:'Transferencia',
     estado_pago:'rendicion_pendiente',
     cobrado_cliente:false,
@@ -2834,7 +2866,7 @@ const estadoAntes = e.estado;const sedeAntes = e.local_id;const areaAntes = e.ar
          asignaSpec(c.k, v);
 });
   e.campos      = (window._eqEditCampos||[]).filter(f=>f.k);
-  e.software    = (window._eqEditSw||[]).filter(s=>s.nombre); const _ecProv=$('ecProv')?.value?.trim();if(_ecProv){let comp=DB.compras.find(c=>c.id===e.compra_id);const esNuevaComp=!comp;if(esNuevaComp){comp={id:genCompraId(),co:DB.co,equipos_ids:[id],gar_meses:0};DB.compras.push(comp);}comp.local_id=$('ecLocal')?.value||null;comp.area=$('ecArea')?.value||'';comp.proveedor=_ecProv;comp.rut_prov=$('ecRut')?.value||'';comp.tipo_doc=$('ecTDoc')?.value;comp.num_doc=$('ecNDoc')?.value||'';comp.fecha=$('ecFecha')?.value||'';comp.monto=parseInt($('ecMonto')?.value)||0;comp.financiador=$('ecQuien')?.value||'yo';comp.quien_pago=$('ecQuien')?.value;comp.forma_pago=$('ecForma')?.value;comp.estado_pago=$('ecEstado')?.value;comp.cobrado_cliente=$('ecCobrado')?.value==='true';comp.descripcion=$('ecDesc')?.value||'';if(esNuevaComp)e.compra_id=comp.id;if(typeof syncCompra==='function')syncCompra(comp,esNuevaComp);}
+  e.software    = (window._eqEditSw||[]).filter(s=>s.nombre); const _ecProv=$('ecProv')?.value?.trim();if(_ecProv){let comp=DB.compras.find(c=>c.id===e.compra_id);const esNuevaComp=!comp;if(esNuevaComp){comp={id:genCompraId(),co:DB.co,equipos_ids:[id],gar_meses:0};DB.compras.push(comp);}comp.local_id=resolverLocalSel($('ecLocal')?.value);comp.area=$('ecArea')?.value||'';comp.proveedor=_ecProv;comp.rut_prov=$('ecRut')?.value||'';comp.tipo_doc=$('ecTDoc')?.value;comp.num_doc=$('ecNDoc')?.value||'';comp.fecha=$('ecFecha')?.value||'';comp.monto=parseInt($('ecMonto')?.value)||0;Object.assign(comp, leerQuien($('ecQuien')?.value));comp.forma_pago=$('ecForma')?.value;comp.estado_pago=$('ecEstado')?.value;comp.cobrado_cliente=$('ecCobrado')?.value==='true';comp.descripcion=$('ecDesc')?.value||'';if(esNuevaComp)e.compra_id=comp.id;if(typeof syncCompra==='function')syncCompra(comp,esNuevaComp);}
   if (typeof syncEquipo==='function') syncEquipo(e, false);
   addLog('Editó equipo','equipos', id);if (e.estado !== estadoAntes) {const histEstado = {id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado: '+estadoAntes+' → '+e.estado,prox:null};DB.historial.push(histEstado);if (typeof syncHistorial==='function') syncHistorial(histEstado);}const personaSelId = $('eeAsigPersona')?.value || '';const huboCambioAsig = (e.local_id !== sedeAntes) || (e.area !== areaAntes) || (personaSelId !== personaAntesId);if (huboCambioAsig) {if (asigActual) {asigActual.estado = 'Devuelta';asigActual.fecha_dev = new Date().toISOString().slice(0,10);if (cloudMode) cloudWrite('asignacion_edit', { asignacion: asigActual });}let destino = 'sin ubicación';let sedeNombre = '';if (e.local_id) {const persona = personaSelId ? getPersona(personaSelId) : null;const nomPersona = persona ? nombrePersona(persona) : '';sedeNombre = getSede(e.local_id)?.nombre || '';const nuevaAsig = {id:uid('A'),eq_id:id,co:DB.co,sede_id:e.local_id,ubicacion:e.area||'',persona:nomPersona,persona_id:personaSelId||null,cargo:(asigActual?.cargo)||'',fecha:new Date().toISOString().slice(0,10),fecha_dev:null,estado:'Activa',obs:''};DB.asignaciones.push(nuevaAsig);if (cloudMode) cloudWrite('asignacion_add', { asignacion: nuevaAsig });destino = nomPersona || e.area || 'ubicación';}const histAsig = {id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Asignación actualizada: '+destino+(sedeNombre?' en '+sedeNombre+' / '+(e.area||''):''),prox:null};DB.historial.push(histAsig);if (typeof syncHistorial==='function') syncHistorial(histAsig);}const _asigActivaFinal = huboCambioAsig ? !!e.local_id : !!asigActual;if (_asigActivaFinal && e.estado==='Disponible') {const _estPrev=e.estado;e.estado='En uso';if (typeof syncEquipo==='function') syncEquipo(e, false);const _hCorr={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado corregido: un equipo asignado no puede estar Disponible ('+_estPrev+' → En uso)',prox:null};DB.historial.push(_hCorr);if (typeof syncHistorial==='function') syncHistorial(_hCorr);}if (!_asigActivaFinal && (e.estado==='En uso'||e.estado==='Asignado')) {const _estPrev2=e.estado;e.estado='Disponible';if (typeof syncEquipo==='function') syncEquipo(e, false);const _hCorr2={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado corregido: sin asignación activa ('+_estPrev2+' → Disponible)',prox:null};DB.historial.push(_hCorr2);if (typeof syncHistorial==='function') syncHistorial(_hCorr2);}
   closeMo();
@@ -5093,7 +5125,7 @@ function exportarRendicionPDF() {
           <td class="mono">${c.tipo_doc} ${c.num_doc}</td>
           <td style="color:#555">${c.descripcion||'—'}${eqCount>0?'<br><span style="font-size:9.5px;color:#888">'+eqCount+' equipo'+(eqCount!==1?'s':'')+'</span>':''}</td>
           <td>${c.forma_pago}</td>
-          <td>${c.quien_pago==='yo'?'Yo':'Cliente'}</td>
+          <td>${escHtml(quienNombre(c))}</td>
           <td class="right"><strong>${fCLP(c.monto)}</strong></td>
           <td>
             <span class="badge ${estadoClass}">${estadoLabel}</span>
@@ -5821,7 +5853,7 @@ function renderComprasTable() {
         '<td style="font-weight:500">'+escHtml(c.proveedor)+'</td>'+
         '<td class="td-m mono">'+c.tipo_doc+' '+c.num_doc+'</td>'+
         '<td class="td-m">'+fDate(c.fecha)+'</td>'+
-        '<td>'+quienBadge(c.financiador||c.quien_pago)+'</td>'+
+        '<td>'+quienBadge(c)+'</td>'+
         '<td style="text-align:right;font-family:var(--mono);font-weight:600">'+fCLP(c.monto)+'</td>'+
         '<td>'+estadoPagoSelect(c)+'</td>'+
         '<td>'+
@@ -5952,7 +5984,7 @@ function renderCompras() {
         '<td style="font-weight:500">'+escHtml(c.proveedor)+'</td>'+
         '<td class="td-m mono">'+c.tipo_doc+' '+c.num_doc+'</td>'+
         '<td class="td-m">'+fDate(c.fecha)+'</td>'+
-        '<td>'+quienBadge(c.financiador||c.quien_pago)+'</td>'+
+        '<td>'+quienBadge(c)+'</td>'+
         '<td style="text-align:right;font-family:var(--mono);font-weight:600">'+fCLP(c.monto)+'</td>'+
         '<td>'+estadoPagoSelect(c)+'</td>'+
         '<td>'+
@@ -6023,7 +6055,7 @@ function verCompra(id) {
         row('RUT proveedor',comp.rut_prov||'—','mono')+
         row('Documento',comp.tipo_doc+' '+comp.num_doc,'mono')+
         row('Fecha',fDate(comp.fecha))+
-        row('Quién pagó',quienBadge(comp.quien_pago))+
+        row('Quién pagó',quienBadge(comp))+
         row('Forma de pago',comp.forma_pago||'—')+
         (perms.verMonto(comp) ? row('Monto','<strong class="mono" style="font-size:16px;color:var(--accent)">'+fCLP(comp.monto)+'</strong>') : row('Monto','<span class="mono" style="color:var(--t3)">— confidencial —</span>'))+
         row('Estado',estadoPagoSelect(comp))+
@@ -6135,6 +6167,18 @@ function irAPaso2Desde(compraId) {
 
 // ── PASO 1: Datos de la compra ────────────────────────────
 // ── Helper: opciones de área según sede seleccionada ──
+// Opciones de Local para compras: la oficina principal (casa matriz) siempre
+// primero. Si aún no existe como local, se ofrece igual y se crea al guardar.
+function localOptsConPrincipal(selId) {
+  const ofi = _oficinaPrincipal();
+  const locs = coLocales();
+  const lista = ofi ? [locs.find(l=>l.id===ofi.id), ...locs.filter(l=>l.id!==ofi.id)] : locs;
+  return '<option value="">Sin local</option>'+
+    (ofi ? '' : '<option value="__principal__"'+(selId==='__principal__'?' selected':'')+'>Oficina principal (casa matriz)</option>')+
+    lista.map(l=>'<option value="'+escHtml(l.id)+'"'+(selId===l.id?' selected':'')+'>'+escHtml(l.nombre)+'</option>').join('');
+}
+function resolverLocalSel(v) { return v==='__principal__' ? asegurarOficinaPrincipal() : (v||null); }
+
 function areaOptsForSede(sedeId, selectedArea) {
   if (!sedeId) return '<option value="">Sin área específica</option>';
   const locs = coLocales();
@@ -6203,6 +6247,14 @@ function renderStep1() {
       '<div style="font-size:11px;font-weight:600;color:var(--t3);letter-spacing:1px;margin-bottom:14px">DATOS DE LA COMPRA</div>'+
       '<div class="fgrid f2">'+
         '<div class="fg">'+
+          '<label>Local</label>'+
+          '<select id="fLocal" onchange="actualizarAreasStep1()">'+localOptsConPrincipal(d.local_id||'')+'</select>'+
+        '</div>'+
+        '<div class="fg">'+
+          '<label>Área</label>'+
+          '<select id="fArea">'+areaOptsForSede(d.local_id||'', d.area||'')+'</select>'+
+        '</div>'+
+        '<div class="fg">'+
           '<label>Proveedor</label>'+
           '<input type="text" id="fProv" placeholder="Nombre del proveedor" value="'+(d.proveedor||'')+'">'+
         '</div>'+
@@ -6235,11 +6287,8 @@ function renderStep1() {
           '<input type="number" id="fGarMeses" placeholder="12" min="0" value="'+(d.gar_meses!=null?d.gar_meses:'')+'">'+
         '</div>'+
         '<div class="fg">'+
-          '<label>¿Quién financia?</label>'+
-          '<select id="fQuien">'+
-            '<option value="yo"'+((!d.financiador||d.financiador==='yo')?' selected':'')+'>Yo financié (me deben reembolsar)</option>'+
-            '<option value="cliente"'+(d.financiador==='cliente'?' selected':'')+'>El cliente pagó directamente</option>'+
-          '</select>'+
+          '<label>¿Quién pagó?</label>'+
+          '<select id="fQuien">'+quienOpts(d)+'</select>'+
         '</div>'+
         '<div class="fg">'+
           '<label>Forma de pago</label>'+
@@ -6316,15 +6365,14 @@ function pasosBreadcrumb(activo) {
 function guardarStep1YSeguir() {
   // Guardar datos del paso 1
   _wiz.datos = {
-    local_id:        $('fLocal')?.value||null,
+    local_id:        resolverLocalSel($('fLocal')?.value),
     proveedor:       $('fProv')?.value||'',
     rut_prov:        $('fRut')?.value||'',
     tipo_doc:        $('fTDoc')?.value||'Sin documento',
     num_doc:         $('fNDoc')?.value||'',
     fecha:           $('fFecha')?.value||new Date().toISOString().slice(0,10),
     monto:           parseInt($('fMonto')?.value)||0,
-    financiador:     $('fQuien')?.value||'yo',
-    quien_pago:      $('fQuien')?.value||'yo',
+    ...leerQuien($('fQuien')?.value),
     forma_pago:      $('fForma')?.value||'Transferencia',
     estado_pago:     $('fEstado')?.value||'rendicion_pendiente',
     cobrado_cliente: $('fCobrado')?.value==='true',
@@ -6368,7 +6416,7 @@ function renderStep2() {
       '<span><strong>Proveedor:</strong> '+(d.proveedor||'Sin nombre')+'</span>'+
       '<span class="mono"><strong>Doc:</strong> '+(d.tipo_doc||'')+' '+(d.num_doc||'')+'</span>'+
       '<span class="mono" style="color:var(--accent)"><strong>Monto:</strong> '+fCLP(d.monto)+'</span>'+
-      '<span>'+quienBadge(d.quien_pago)+'</span>'+
+      '<span>'+quienBadge(d)+'</span>'+
       '<span>'+pagoBadge(d.estado_pago)+'</span>'+
     '</div>'
   )+
@@ -6846,8 +6894,7 @@ function editarCompra(id) {
     '<div class="fgrid f2">'+
       '<div class="fg"><label>Local</label>'+
         '<select id="ecLocal" onchange="actualizarAreaEditCompra()">'+
-          '<option value="">Sin local</option>'+
-          locs.map(l=>'<option value="'+escHtml(l.id)+'"'+(comp.local_id===l.id?' selected':'')+'>'+escHtml(l.nombre)+'</option>').join('')+
+          localOptsConPrincipal(comp.local_id||'')+
         '</select></div>'+
       '<div class="fg"><label>Área / Oficina</label>'+
         '<select id="ecArea">'+areaOptsForSede(comp.local_id, comp.area)+'</select></div>'+
@@ -6859,10 +6906,7 @@ function editarCompra(id) {
       '<div class="fg"><label>N° Documento</label><input type="text" id="ecNDoc" value="'+(comp.num_doc||'')+'"></div>'+
       '<div class="fg"><label>Fecha</label><input type="date" id="ecFecha" value="'+(comp.fecha||'')+'"></div>'+
       '<div class="fg"><label>Monto (CLP)</label><input type="number" id="ecMonto" value="'+comp.monto+'"></div>'+
-      '<div class="fg"><label>Quién pagó</label><select id="ecQuien">'+
-        '<option value="yo"'+((!comp.financiador||comp.financiador==='yo')?' selected':'')+'>Yo financié (me deben reembolsar)</option>'+
-        '<option value="cliente"'+(comp.financiador==='cliente'?' selected':'')+'>El cliente pagó directamente</option>'+
-      '</select></div>'+
+      '<div class="fg"><label>Quién pagó</label><select id="ecQuien">'+quienOpts(comp)+'</select></div>'+
       '<div class="fg"><label>Forma de pago</label><select id="ecForma">'+
         ['Transferencia','Débito','Crédito','Efectivo'].map(f=>'<option'+(comp.forma_pago===f?' selected':'')+'>'+f+'</option>').join('')+
       '</select></div>'+
@@ -6893,15 +6937,14 @@ function actualizarAreaEditCompra() {
 
 function guardarEditCompra(id) {
   const comp=DB.compras.find(x=>x.id===id);
-  comp.local_id    =$('ecLocal')?.value||null;
+  comp.local_id    =resolverLocalSel($('ecLocal')?.value);
   comp.proveedor   =$('ecProv')?.value||comp.proveedor;
   comp.rut_prov    =$('ecRut')?.value||'';
   comp.tipo_doc    =$('ecTDoc')?.value;
   comp.num_doc     =$('ecNDoc')?.value;
   comp.fecha       =$('ecFecha')?.value;
   comp.monto       =parseInt($('ecMonto')?.value)||comp.monto;
-  comp.financiador =$('ecQuien')?.value||'yo';
-  comp.quien_pago  =$('ecQuien')?.value;
+  Object.assign(comp, leerQuien($('ecQuien')?.value));
   comp.forma_pago  =$('ecForma')?.value;
   comp.estado_pago =$('ecEstado')?.value;
   comp.cobrado_cliente=$('ecCobrado')?.value==='true';
@@ -6924,7 +6967,7 @@ function guardarEditCompra(id) {
          comp = { id: genCompraId(), co: DB.co, equipos_ids: [eqId], gar_meses: 0 };
            DB.compras.push(comp);
      }
-       comp.local_id = $('ecLocal')?.value || null;
+       comp.local_id = resolverLocalSel($('ecLocal')?.value);
        comp.area = $('ecArea')?.value || '';
        comp.proveedor = prov;
        comp.rut_prov = $('ecRut')?.value || '';
@@ -6932,8 +6975,7 @@ function guardarEditCompra(id) {
          comp.num_doc = $('ecNDoc')?.value || '';
        comp.fecha = $('ecFecha')?.value || '';
        comp.monto = parseInt($('ecMonto')?.value) || 0;
-       comp.financiador = $('ecQuien')?.value || 'yo';
-       comp.quien_pago = $('ecQuien')?.value;
+       Object.assign(comp, leerQuien($('ecQuien')?.value));
          comp.forma_pago = $('ecForma')?.value;
        comp.estado_pago = $('ecEstado')?.value;
                                                                                                                            comp.cobrado_cliente = $('ecCobrado')?.value === 'true';
@@ -8160,14 +8202,11 @@ function abrirFichaEquipo(eqId, usuario) {
            '<div class="fg"><label>N Documento</label><input type="text" id="ecNDoc" value="'+escHtml(comp?.num_doc||'')+'"></div>'+
                                '<div class="fg"><label>Fecha</label><input type="date" id="ecFecha" value="'+(comp?.fecha||'')+'"></div>'+
            '<div class="fg"><label>Monto (CLP)</label><input type="number" id="ecMonto" value="'+(comp?.monto||0)+'"></div>'+
-           '<div class="fg"><label>Local</label><select id="ecLocal" onchange="actualizarAreaEditCompra()"><option value="">Sin local</option>'+
-             coLocales().map(l=>'<option value="'+escHtml(l.id)+'"'+(comp?.local_id===l.id?' selected':'')+'>'+escHtml(l.nombre)+'</option>').join('')+
+           '<div class="fg"><label>Local</label><select id="ecLocal" onchange="actualizarAreaEditCompra()">'+
+             localOptsConPrincipal(comp?.local_id||'')+
              '</select></div>'+
            '<div class="fg"><label>Area / Oficina</label><select id="ecArea">'+areaOptsForSede(comp?.local_id||'', comp?.area||'')+'</select></div>'+
-           '<div class="fg"><label>Quien pago</label><select id="ecQuien">'+
-               '<option value="yo"'+((!comp||!comp.financiador||comp.financiador==='yo')?' selected':'')+'>Yo financie (me deben reembolsar)</option>'+
-               '<option value="cliente"'+(comp?.financiador==='cliente'?' selected':'')+'>El cliente pago directamente</option>'+
-           '</select></div>'+
+           '<div class="fg"><label>Quién pagó</label><select id="ecQuien">'+quienOpts(comp||{})+'</select></div>'+
            '<div class="fg"><label>Forma de pago</label><select id="ecForma">'+
              ['Transferencia','Debito','Credito','Efectivo'].map(f=>'<option'+(comp?.forma_pago===f?' selected':'')+'>'+f+'</option>').join('')+
            '</select></div>'+
@@ -8676,7 +8715,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_pTvSu0m6wxh8OSjHrInHAQ_xbXZ9elL';
 
 // Llave pública VAPID para Web Push (es pública, va en el frontend).
 // La privada vive SOLO en Supabase → Edge Functions → Secrets.
-const VAPID_PUBLIC_KEY = 'PEGA_AQUI_VAPID_PUBLICA';
+const VAPID_PUBLIC_KEY = 'BJRk4NoubTjDy1qz0J_mC6t7c4URM5IPZWlMch6D1uMINNPB1X4XR7xrHqYsjPVYcIJ8B76ZgXmhIdMX3VY6HiU';
 
 const _supaListo = !SUPABASE_URL.includes('PEGA_AQUI') && !SUPABASE_ANON_KEY.includes('PEGA_AQUI');
 const cloudMode  = _supaListo;   // true solo cuando pegues tus llaves
@@ -8894,6 +8933,7 @@ async function _pushEstado(){
 async function activarNotificaciones(silencioso){
   if(!_pushSoportado()){ if(!silencioso) toast('Este navegador no soporta notificaciones push','err'); return false; }
   if(!cloudMode || !sb){ if(!silencioso) toast('Debes iniciar sesión en la nube para activar los avisos','err'); return false; }
+  if(!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.includes('PEGA_AQUI')){ if(!silencioso) toast('Falta configurar la llave de notificaciones (VAPID) en la app','err'); return false; }
   try{
     let perm = Notification.permission;
     if(perm==='default'){
@@ -8967,7 +9007,7 @@ function _refrescarNotif(){
 async function probarPush(){
   try{
     const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification('ITControl — prueba', {
+    await reg.showNotification('Buffet Express — prueba', {
       body:'Las notificaciones funcionan en este dispositivo ✓',
       icon:'icon-192.png', tag:'itcontrol-prueba',
     });
@@ -12068,7 +12108,7 @@ function _renderTicketCard(s) {
       '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escHtml(s.nombre) + '</span>' +
     '</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;font-size:10px">' +
-      (s.local_id ? '<span class="badge" style="background:var(--s3);color:var(--t2)">&#127970; ' + escHtml(incLocalNom(s.local_id)) + '</span>' : '') +
+      (s.local_id ? '<span class="badge" style="background:var(--s3);color:var(--t2)">&#127970; ' + escHtml(incLocalNom(s.local_id)) + '</span>' : '<span class="badge" style="background:#f59e0b22;color:#f59e0b">&#9888; Sin local</span>') +
       (s.categoria ? '<span class="badge" style="background:var(--s3);color:var(--t2)">' + escHtml(s.categoria) + '</span>' : '') +
       (rec ? '<span class="badge" style="background:#8b5cf622;color:#8b5cf6">&#128257; Recurrente</span>' : '') +
       (s.espera_desde ? '<span class="badge" style="background:#64748b22;color:#64748b">&#9208; En espera</span>' : '') +
@@ -12681,7 +12721,7 @@ function incImprimir() {
 }
 
 // Estado interno del módulo Soporte
-let _sop = { verFiltroPrio: '', vista: 'kanban', q: '', categoria: '' };
+let _sop = { verFiltroPrio: '', vista: 'kanban', q: '', categoria: '', local: '' };
 
 // Devuelve tickets de la empresa aplicando búsqueda, categoría y prioridad.
 // Se usa desde el render y desde la exportación para trabajar con el mismo set.
@@ -12689,6 +12729,7 @@ function _sopFiltrados() {
   let solic = (DB.solicitudes_soporte || []).filter(s => s.co === DB.co);
   if (_sop.verFiltroPrio) solic = solic.filter(s => tkCrit(s) === _sop.verFiltroPrio);
   if (_sop.categoria)     solic = solic.filter(s => (s.titulo || '') === _sop.categoria);
+  if (_sop.local)         solic = solic.filter(s => _sop.local === '__sin__' ? !s.local_id : s.local_id === _sop.local);
   if (_sop.q) {
     const q = _sop.q.toLowerCase();
     solic = solic.filter(s =>
@@ -12838,6 +12879,11 @@ function renderSoporte() {
         const sel = _sop.verFiltroPrio === p;
         return '<button class="btn-'+(sel?'primary':'ghost')+' btn-xs" onclick="filtrarSoportePrio(\''+p+'\')">'+lbl+'</button>';
       }).join('') +
+      '<select onchange="_sop.local=this.value;go(\'soporte\')" style="font-size:12px;padding:4px 8px;width:auto;margin-left:8px">'+
+        '<option value="">Todos los locales</option>'+
+        (co().sedes||[]).map(x=>'<option value="'+escHtml(x.id)+'"'+(_sop.local===x.id?' selected':'')+'>'+escHtml(x.nombre)+'</option>').join('')+
+        '<option value="__sin__"'+(_sop.local==='__sin__'?' selected':'')+'>Sin local</option>'+
+      '</select>'+
              '<span style="margin-left:auto;display:flex;gap:6px">'+(_esTecnicoOSup()?'<button class="btn btn-primary btn-xs" onclick="abrirNuevoTicket()">＋ Nuevo ticket</button>':'')+'<button class="btn btn-ghost btn-xs" onclick="go(\'incidentes\')">📊 Indicadores</button>'+(_esAdminEmpresa()?'<button class="btn btn-ghost btn-xs" onclick="abrirConfigSla()">⚙️ Compromisos</button>':'')+'</span>'+
     '</div>'+
 
@@ -13959,7 +14005,7 @@ function exportarExcel(tipo) {
       return {
         'ID': c.id, 'Proveedor': c.proveedor, 'RUT Prov': c.rut_prov||'',
         'Tipo Doc': c.tipo_doc, 'N° Doc': c.num_doc, 'Fecha': c.fecha,
-        'Monto': c.monto, 'Financiador': c.financiador||c.quien_pago||'',
+        'Monto': c.monto, 'Quién pagó': quienNombre(c),
         'Estado pago': c.estado_pago, 'Método pago': c.metodo_pago||'',
         'Fecha pago': c.fecha_pago||'', 'Local': sede?.nombre||'',
         'Área': c.area||'', 'Descripción': c.descripcion||'',

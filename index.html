@@ -17,6 +17,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -86,8 +87,9 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
 /* SIDEBAR */
 .sb{width:224px;min-width:224px;background:var(--s1);border-right:1px solid var(--border);height:100vh;position:fixed;left:0;top:0;z-index:100;display:flex;flex-direction:column;transition:transform .22s cubic-bezier(.4,0,.2,1)}
-.sb-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
-.sb-mark{width:60px;height:60px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;color:white;flex-shrink:0;letter-spacing:.5px;overflow:hidden}
+.sb-logo{padding:14px 14px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.sb-mark{width:100%;background:#fff;border-radius:10px;padding:6px 8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;box-sizing:border-box}
+.sb-mark img{width:100%;height:auto;display:block}
 .sb-title{font-size:13px;font-weight:600;letter-spacing:.2px}
 .sb-ver{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:1px}
 .co-sel{padding:10px 12px;border-bottom:1px solid var(--border)}
@@ -477,8 +479,8 @@ body.rol-basico .fin-card { display: none; }
 
 <aside class="sb" id="sb">
   <div class="sb-logo">
-    <div class="sb-mark">IT</div>
-    <div><div class="sb-title">ITControl</div><div class="sb-ver" id="sbVerNum"></div></div></div>
+    <div class="sb-mark"><img src="logo.png" alt="Buffet Express"></div>
+    <div style="text-align:center"><div class="sb-ver" id="sbVerNum"></div></div>
   </div>
   <div class="co-sel">
     <select id="coSel" onchange="changeCo()"></select>
@@ -499,7 +501,6 @@ body.rol-basico .fin-card { display: none; }
 
     <div class="nav-sec">Operacion</div>
     <div class="nav-item" data-m="mantenimiento" onclick="go('mantenimiento')"><span class="nav-icon">&#9881;</span>Mantenimiento</div>
-           <div class="nav-item" data-m="tinta" onclick="go('tinta')"><span class="nav-icon">&#128167;</span>Control de tinta</div>
     <div class="nav-item" data-m="historial" onclick="go('historial')"><span class="nav-icon">&#128203;</span>Historial</div>
     <div class="nav-item" data-m="tareas" onclick="go('tareas')"><span class="nav-icon">&#10003;</span>Tareas</div>
     <div class="nav-item" data-m="inventario" onclick="go('inventario')"><span class="nav-icon">&#128203;</span>Inventario fisico</div>
@@ -602,7 +603,6 @@ const DB = {
   personas: [],
   usuarios: [],
   log: [],
-tinta_recargas: [],
 };
 
 // ============================================================
@@ -739,7 +739,7 @@ const getLocal = id => {
   }
   return null;
 };
-const TIPO_ICON = {PC:'&#128421;',Notebook:'&#128187;',Impresora:'&#128424;',Camara:'&#128247;',Router:'&#128225;','Access Point':'&#128246;',Switch:'&#127856;',BAM:'&#128242;',Server:'&#128220;',NVR:'&#127902;',Monitor:'&#128447;',UPS:'&#9889;',Tinta:'&#128167;',Otro:'&#128230;'};
+const TIPO_ICON = {PC:'&#128421;',Notebook:'&#128187;',Impresora:'&#128424;',Camara:'&#128247;',Router:'&#128225;','Access Point':'&#128246;',Switch:'&#127856;',BAM:'&#128242;',Server:'&#128220;',NVR:'&#127902;',Monitor:'&#128447;',UPS:'&#9889;',Otro:'&#128230;'};
      // Campos técnicos según el tipo de equipo (para el tab Hardware del editor).
      // Cada entrada: {k: clave en specs, l: etiqueta, p: placeholder de ejemplo}.
      // Los tipos que no aparecen aquí (o "Otro"/personalizados) no muestran
@@ -1226,9 +1226,8 @@ const MOD_LABELS = {
   asignaciones:'Asignaciones',historial:'Historial',
   personas:'Personas',
   licencias:'Licencias',rendicion:'Rendicion',
-  tareas:'Tareas',empresas:'Mi empresa',mapas:'Mapas de Sedes',mantenimiento:'Mantenimiento Preventivo',soporte:'Soporte',incidentes:'Incidentes e indicadores',inventario:'Inventario Físico',reportes:'Reportes',importacion:'Importar',notificaciones:'Notificaciones',
+  tareas:'Tareas',empresas:'Mi empresa',mapas:'Mapas de Locales',mantenimiento:'Mantenimiento Preventivo',soporte:'Soporte',incidentes:'Incidentes e indicadores',inventario:'Inventario Físico',reportes:'Reportes',importacion:'Importar',notificaciones:'Notificaciones',
   usuarios:'Usuarios',auditoria:'Auditoria',qr:'Etiquetas QR',alertas:'Alertas',
-       tinta:'Control de Tinta',
 };
 const ADD_FNS = {
   compras:iniciarWizardCompra,equipos:addEquipo,historial:addHistorialNew,
@@ -1272,7 +1271,7 @@ function go(mod) {
   const renders={
     dashboard:renderDashboard,compras:renderCompras,equipos:renderEquipos,
     asignaciones:renderAsignaciones,personas:renderPersonas,historial:renderHistorial,
-    licencias:renderLicencias,tinta:renderTinta,
+    licencias:renderLicencias,
     tareas:renderTareas,empresas:renderEmpresas,mapas:renderMapas,mantenimiento:renderMantenimiento,soporte:renderSoporte,incidentes:renderIncidentes,inventario:renderInventario,reportes:renderReportes,importacion:renderImportacion,notificaciones:renderNotificaciones,usuarios:renderUsuarios,
     auditoria:renderAuditoria,qr:renderQR,alertas:renderAlertas,
   };
@@ -1304,9 +1303,8 @@ function aplicarAlcanceEmpresa(){
     // Logo de la empresa activa en el bloque de arriba (donde antes deca 'IT')
        const mark = document.querySelector('.sb-mark');
        if (mark) {
-                const logo = DB.companies[DB.co]?.logo;
-                mark.innerHTML = logo ? '<img src="'+escHtml(logo)+'" style="width:100%;height:100%;object-fit:contain;border-radius:6px">' : 'IT';
-                mark.style.background = logo ? 'var(--s2)' : '';
+                // Buffet Express: siempre se muestra el logo de la marca (logo.png).
+                mark.innerHTML = '<img src="logo.png" alt="Buffet Express">';
        }
      const sel = $('coSel');
   if (sel) {
@@ -1352,7 +1350,7 @@ function renderBienvenida(){
     '<div style="font-size:56px;margin-bottom:14px">&#127970;</div>'+
     '<h1 style="font-size:22px;font-weight:700;margin-bottom:6px">Bienvenido a ITControl</h1>'+
     '<p style="color:var(--t2);font-size:14px;line-height:1.55;margin-bottom:24px">'+
-      'Para empezar, crea tu empresa: define su nombre, sus sedes y el prefijo que usarán los códigos de equipo (por ejemplo <span class="mono">EQP</span> para tu primera empresa).'+
+      'Para empezar, crea tu empresa: define su nombre, sus locales y el prefijo que usarán los códigos de equipo (por ejemplo <span class="mono">EQP</span> para tu primera empresa).'+
     '</p>'+
     '<button class="btn btn-primary" style="padding:12px 26px;font-size:14px" onclick="addEmpresa()">+ Crear mi empresa</button>'+
     '<div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border);font-size:11.5px;color:var(--t3)">'+
@@ -1581,9 +1579,9 @@ function renderDashboardOperativo() {
 
         // Card: distribución por sede
         '<div class="dash-card">'+
-          '<div class="dash-card-head"><span>Por sede</span></div>'+
+          '<div class="dash-card-head"><span>Por local</span></div>'+
           (porSede.length === 0
-            ? _dashEmpty('Sin sedes creadas', 'go(\'empresas\')', 'Crear sede')
+            ? _dashEmpty('Sin locales creados', 'go(\'empresas\')', 'Crear local')
             : '<div class="dash-tipos">'+
                 porSede.map(({sede, total}) => {
                   const pct = eq.length ? Math.round((total/eq.length)*100) : 0;
@@ -1598,7 +1596,7 @@ function renderDashboardOperativo() {
                 }).join('') +
                 (sinSede > 0 ? '<div class="dash-tipo-row" style="opacity:.7" onclick="go(\'equipos\')">'+
                   '<div class="dash-tipo-icon">&#10067;</div>'+
-                  '<div class="dash-tipo-info"><div class="dash-tipo-name">Sin sede asignada</div></div>'+
+                  '<div class="dash-tipo-info"><div class="dash-tipo-name">Sin local asignado</div></div>'+
                   '<div class="dash-tipo-count">'+sinSede+'</div>'+
                 '</div>' : '') +
               '</div>')+
@@ -1965,12 +1963,28 @@ function applyEquiposFilters(equipos) {
   });
 }
 
+// Valor por el que se ordena cada columna de Equipos. Local ordena por el
+// nombre del local (no por su id), Garantía por días restantes y Asignado a
+// por el nombre de la persona. Los vacíos van siempre al final.
+function _eqSortVal(e, col) {
+  if (col==='local_id') {
+    const s = Object.values(DB.companies).flatMap(c=>c.sedes||[]).find(x=>x.id===e.local_id);
+    return s ? s.nombre : '';
+  }
+  if (col==='garantia') { const d = diasGarantia(e); return (d===null||d===undefined) ? '' : d; }
+  if (col==='asignado') { const a = getAsigActiva(e.id); return (a && a.persona) || ''; }
+  if (col==='monto') return Number(e.monto)||0;
+  const v = e[col];
+  return (v===null||v===undefined) ? '' : v;
+}
 function sortEquipos(equipos) {
   const {col,dir} = _eqSort;
+  const comp = new Intl.Collator('es', { numeric:true, sensitivity:'base' });
   return [...equipos].sort((a,b) => {
-    let va = a[col]||'', vb = b[col]||'';
-    if (col==='monto') { va=Number(va)||0; vb=Number(vb)||0; }
-    const r = va<vb?-1:va>vb?1:0;
+    const va = _eqSortVal(a,col), vb = _eqSortVal(b,col);
+    const ea = va==='' , eb = vb==='';
+    if (ea || eb) return ea===eb ? 0 : (ea ? 1 : -1);
+    const r = (typeof va==='number' && typeof vb==='number') ? va-vb : comp.compare(String(va), String(vb));
     return dir==='asc'?r:-r;
   });
 }
@@ -2000,7 +2014,7 @@ function actualizarSedesEquipos() {
   if (!sedeSel) return;
   const emp = DB.companies[empId];
   const sedes = emp?.sedes || Object.values(DB.companies).flatMap(e=>e.sedes||[]);
-  sedeSel.innerHTML = '<option value="">Todas las sedes</option>' +
+  sedeSel.innerHTML = '<option value="">Todos los locales</option>' +
     sedes.map(s=>'<option value="'+escHtml(s.id)+'">'+escHtml(s.nombre)+'</option>').join('');
   if (areaSel) areaSel.innerHTML = '<option value="">Todas las áreas</option>';
   _eqFiltros.empresa = empId;
@@ -2038,7 +2052,7 @@ const EQ_COLUMNAS = [
   {key:'serie',    label:'Serie'},
   {key:'estado',   label:'Estado'},
   {key:'garantia', label:'Garantia'},
-  {key:'sede',     label:'Sede'},
+  {key:'sede',     label:'Local'},
   {key:'area',     label:'Area'},
   {key:'asignado', label:'Asignado a'},
 ];
@@ -2180,7 +2194,7 @@ function renderEquipos() {
         '</select>'
       : '')+
     '<select id="eqFiltSede" style="width:auto;min-width:130px" onchange="actualizarAreasEquipos()">'+
-      '<option value="">Todas las sedes</option>'+
+      '<option value="">Todos los locales</option>'+
       sedesOpts.map(s=>'<option value="'+escHtml(s.id)+'"'+(f.sede===s.id?' selected':'')+'>'+escHtml(s.nombre)+'</option>').join('')+
     '</select>'+
     '<select id="eqFiltArea" style="width:auto;min-width:130px" onchange="filtrarEquipos()">'+
@@ -2208,12 +2222,12 @@ function renderEquipos() {
            (eqColOn('tipo')?'<th onclick="setEqSort(\'tipo\')" style="cursor:pointer">Tipo '+sortIcon('tipo')+'</th>':'')+
     (eqColOn('marca')?'<th onclick="setEqSort(\'marca\')" style="cursor:pointer">Marca '+sortIcon('marca')+'</th>':'')+
     (eqColOn('modelo')?'<th onclick="setEqSort(\'modelo\')" style="cursor:pointer">Modelo '+sortIcon('modelo')+'</th>':'')+
-    (eqColOn('serie')?'<th>Serie</th>':'')+
+    (eqColOn('serie')?'<th onclick="setEqSort(\'serie\')" style="cursor:pointer">Serie '+sortIcon('serie')+'</th>':'')+
     (eqColOn('estado')?'<th onclick="setEqSort(\'estado\')" style="cursor:pointer">Estado '+sortIcon('estado')+'</th>':'')+
     (eqColOn('garantia')?'<th style="cursor:pointer;white-space:nowrap" onclick="setEqSort(\'garantia\')">Garantia '+sortIcon('garantia')+'</th>':'')+
-    (eqColOn('sede')?'<th onclick="setEqSort(\'local_id\')" style="cursor:pointer">Sede '+sortIcon('local_id')+'</th>':'')+
+    (eqColOn('sede')?'<th onclick="setEqSort(\'local_id\')" style="cursor:pointer">Local '+sortIcon('local_id')+'</th>':'')+
     (eqColOn('area')?'<th onclick="setEqSort(\'area\')" style="cursor:pointer">Area '+sortIcon('area')+'</th>':'')+
-    (eqColOn('asignado')?'<th>Asignado a</th>':'')+
+    (eqColOn('asignado')?'<th onclick="setEqSort(\'asignado\')" style="cursor:pointer">Asignado a '+sortIcon('asignado')+'</th>':'')+
     '<th style="width:28px"><input type="checkbox" title="Seleccionar todos" onchange="selTodosEq(this.checked)" style="accent-color:var(--accent);width:auto"></th>'+
     '<th></th>'+
   '</tr></thead>'+
@@ -2286,9 +2300,9 @@ function addEquipo(){
       // Sede y Área: sin estos campos el equipo se creaba "huérfano" y los
       // filtros por sede/área no lo encontraban. El área se carga dinámicamente
       // según la sede elegida (onSedeNuevoEq).
-      '<div class="fg"><label>Sede</label>'+
+      '<div class="fg"><label>Local</label>'+
         '<select id="neSede" onchange="onSedeNuevoEq(this.value)">'+
-          '<option value="">— Sin sede asignada —</option>'+
+          '<option value="">— Sin local asignado —</option>'+
           ((co()?.sedes)||[]).map(s => '<option value="'+escHtml(s.id)+'">'+escHtml(s.nombre)+'</option>').join('')+
         '</select>'+
       '</div>'+
@@ -2296,7 +2310,7 @@ function addEquipo(){
         '<select id="neArea">'+
           '<option value="">— Sin área asignada —</option>'+
         '</select>'+
-        '<div style="font-size:11px;color:var(--t3);margin-top:4px">Primero elige la sede para ver sus áreas.</div>'+
+        '<div style="font-size:11px;color:var(--t3);margin-top:4px">Primero elige el local para ver sus áreas.</div>'+
       '</div>'+
       '<div class="fg"><label>Procesador</label><input type="text" id="neP" placeholder="Intel Core i7-1165G7"></div>'+
       '<div class="fg"><label>RAM</label><input type="text" id="neR" placeholder="16GB DDR4"></div>'+
@@ -2450,9 +2464,9 @@ function editEquipo(id) {
       '</select></div>'+
       // Sede: selector con las sedes de la empresa activa. Cambiarla dispara
       // onSedeEditEq() que recarga las áreas disponibles.
-      '<div class="fg"><label>Sede</label>'+
+      '<div class="fg"><label>Local</label>'+
         '<select id="eeSede" onchange="onSedeEditEq(this.value)">'+
-          '<option value="">— Sin sede asignada —</option>'+
+          '<option value="">— Sin local asignado —</option>'+
           ((co()?.sedes)||[]).map(s => '<option value="'+escHtml(s.id)+'"'+(e.local_id===s.id?' selected':'')+'>'+escHtml(s.nombre)+'</option>').join('')+
         '</select>'+
       '</div>'+
@@ -2475,7 +2489,7 @@ function editEquipo(id) {
           '<input type="text" id="eeAreaCustom" placeholder="Nombre de la nueva área" '+
             'style="margin-top:6px;display:'+(valActual && !enLista?'block':'none')+'" '+
             'value="'+escHtml(!enLista?valActual:'')+'">'+
-          (ubis.length===0 ? '<div style="font-size:11px;color:var(--t3);margin-top:4px">Esta sede aún no tiene áreas definidas. Puedes escribir una libre o agregarlas en <b>Mi empresa</b>.</div>' : '');
+          (ubis.length===0 ? '<div style="font-size:11px;color:var(--t3);margin-top:4px">Este local aún no tiene áreas definidas. Puedes escribir una libre o agregarlas en <b>Mi empresa</b>.</div>' : '');
         })()+
       '</div>'+
       '<div class="fg"><label>Fin de garantía</label>'+
@@ -2921,7 +2935,7 @@ function actualizarSedesAsig() {
   if (!sedeSel) return;
   const emp = DB.companies[empId];
   const sedes = emp?.sedes || Object.values(DB.companies).flatMap(e=>e.sedes||[]);
-  sedeSel.innerHTML = '<option value="">Todas las sedes</option>'+
+  sedeSel.innerHTML = '<option value="">Todos los locales</option>'+
     sedes.map(s=>'<option value="'+escHtml(s.id)+'">'+escHtml(s.nombre)+'</option>').join('');
   if (areaSel) areaSel.innerHTML = '<option value="">Todas las áreas</option>';
   _asigFiltros.empresa = empId;
@@ -3074,7 +3088,7 @@ function renderPersonas(){
   '<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center">'+
     (sedes.length > 0
       ? '<select id="pfSede" style="width:auto;min-width:140px" onchange="filtrarPersonas()">'+
-          '<option value="">Todas las sedes</option>'+
+          '<option value="">Todos los locales</option>'+
           sedes.map(s => '<option value="'+escHtml(s.id)+'"'+(_persFiltroSede===s.id?' selected':'')+'>'+escHtml(s.nombre)+'</option>').join('')+
         '</select>'
       : '')+
@@ -3098,7 +3112,7 @@ function renderPersonas(){
            '<th onclick="setPersSort(\'cargo\')" style="cursor:pointer">Cargo '+sortIconPers('cargo')+'</th>'+
            '<th onclick="setPersSort(\'email\')" style="cursor:pointer">Correo '+sortIconPers('email')+'</th>'+
            '<th onclick="setPersSort(\'celular\')" style="cursor:pointer">Celular '+sortIconPers('celular')+'</th>'+
-           '<th onclick="setPersSort(\'sedes\')" style="cursor:pointer">Sedes '+sortIconPers('sedes')+'</th>'+
+           '<th onclick="setPersSort(\'sedes\')" style="cursor:pointer">Locales '+sortIconPers('sedes')+'</th>'+
            '<th onclick="setPersSort(\'estado\')" style="cursor:pointer">Estado '+sortIconPers('estado')+'</th>'+
            '<th></th>'+
       '</tr></thead><tbody>'+
@@ -3107,23 +3121,50 @@ function renderPersonas(){
         '<td class="td-muted">'+escHtml(p.cargo||'—')+'</td>'+
         '<td class="td-muted">'+escHtml(p.email||'—')+'</td>'+
         '<td class="td-muted">'+escHtml(p.celular||'—')+'</td>'+
-        '<td>'+( (p.sedes||[]).length ? (p.sedes||[]).map(sid=>'<span class="badge bb" style="margin:1px">'+escHtml(sedeNom(sid))+'</span>').join(' ') : '<span class="td-muted">Sin sede</span>')+'</td>'+
+        '<td>'+( (p.sedes||[]).length ? (p.sedes||[]).map(sid=>'<span class="badge bb" style="margin:1px">'+escHtml(sedeNom(sid))+'</span>').join(' ') : '<span class="td-muted">Sin local</span>')+'</td>'+
         '<td><span class="badge '+(p.activo!==false?'bg':'bgr')+'">'+(p.activo!==false?'Activo':'Inactivo')+'</span></td>'+
         '<td><button class="btn btn-ghost btn-sm btn-icon" onclick="editPersona(\''+p.id+'\')" title="Editar">&#9998;</button></td>'+
       '</tr>').join('')+
       '</tbody></table></div></div>');
 }
 
-function _persSedeChecks(sel){
-  const sedes = co().sedes||[];
-  if(!sedes.length) return '<div style="font-size:12px;color:var(--t3)">Esta empresa no tiene sedes. Agrégalas en el módulo Empresas.</div>';
-  sel = sel||[];
-  return '<div style="display:flex;flex-wrap:wrap;gap:8px">'+sedes.map(s=>
-    '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 10px;background:var(--s2);border-radius:var(--r);cursor:pointer">'+
-      '<input type="checkbox" class="persSede" value="'+s.id+'"'+(sel.includes(s.id)?' checked':'')+' style="width:auto">'+escHtml(s.nombre)+
-    '</label>').join('')+'</div>';
+// La oficina principal se maneja como un local más (así sirve también para
+// equipos, asignaciones y soporte). Si la empresa aún no tiene uno con ese
+// nombre, el formulario de personas ofrece "Oficina principal" igual y lo
+// crea automáticamente al guardar, quedando primero en la lista de locales.
+const _OFICINA_PRINCIPAL_RE = /oficina\s+(principal|central)|casa\s+matriz/i;
+function _oficinaPrincipal(){ return (co().sedes||[]).find(s=>_OFICINA_PRINCIPAL_RE.test(s.nombre||'')); }
+function asegurarOficinaPrincipal(){
+  const existente = _oficinaPrincipal();
+  if (existente) return existente.id;
+  const emp = co();
+  if (!emp.sedes) emp.sedes = [];
+  let n = emp.sedes.length + 1, sid = 's' + n;
+  while (emp.sedes.find(x=>x.id===sid)) sid = 's' + (++n);
+  emp.sedes.unshift({ id:sid, nombre:'Oficina principal', dir:emp.dir||'', contacto:'', tel:'', ubicaciones:[] });
+  if (typeof syncEmpresa === 'function') syncEmpresa(emp);
+  addLog('Creó local','empresas',(emp.name||'')+' — Oficina principal');
+  return sid;
 }
-function _persLeerSedes(){ return Array.from(document.querySelectorAll('.persSede:checked')).map(c=>c.value); }
+function _persSedeChecks(sel){
+  const sedes = (co().sedes||[]).slice();
+  sel = sel||[];
+  const chk = (val, nombre, on) =>
+    '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;padding:6px 10px;background:var(--s2);border-radius:var(--r);cursor:pointer">'+
+      '<input type="checkbox" class="persSede" value="'+escHtml(val)+'"'+(on?' checked':'')+' style="width:auto">'+escHtml(nombre)+
+    '</label>';
+  const ofi = _oficinaPrincipal();
+  // La oficina principal siempre va primero.
+  const lista = ofi ? [ofi, ...sedes.filter(x=>x.id!==ofi.id)] : sedes;
+  return '<div style="display:flex;flex-wrap:wrap;gap:8px">'+
+    (ofi ? '' : chk('__principal__','Oficina principal',false))+
+    lista.map(x=>chk(x.id, x.nombre, sel.includes(x.id))).join('')+
+  '</div>';
+}
+function _persLeerSedes(){
+  return Array.from(document.querySelectorAll('.persSede:checked'))
+    .map(c=>c.value==='__principal__' ? asegurarOficinaPrincipal() : c.value);
+}
 
 function addPersona(){
   if(!hayEmpresa()){ avisarSinEmpresa(); return; }
@@ -3135,7 +3176,7 @@ function addPersona(){
       '<div class="fg"><label>Celular</label><input type="tel" id="pCel" placeholder="+56 9 ..."></div>'+
       '<div class="fg" style="grid-column:1/-1"><label>Cargo</label><input type="text" id="pCargo" placeholder="Ej: Analista, Administrativo"></div>'+
     '</div>'+
-    '<div class="fg" style="margin-top:6px"><label>Sedes donde trabaja</label>'+_persSedeChecks([])+'</div>',
+    '<div class="fg" style="margin-top:6px"><label>Locales donde trabaja</label>'+_persSedeChecks([])+'</div>',
     '<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button>'+
     '<button class="btn btn-primary" onclick="savePersona()">Crear</button>',
     'lg'
@@ -3169,7 +3210,7 @@ function editPersona(id){
       '<div class="fg" style="grid-column:1/-1"><label>Cargo</label><input type="text" id="epCargo" value="'+escHtml(p.cargo||'')+'"></div>'+
       '<div class="fg"><label>Estado</label><select id="epAct"><option value="true"'+(p.activo!==false?' selected':'')+'>Activo</option><option value="false"'+(p.activo===false?' selected':'')+'>Inactivo</option></select></div>'+
     '</div>'+
-    '<div class="fg" style="margin-top:6px"><label>Sedes donde trabaja</label>'+_persSedeChecks(p.sedes||[])+'</div>',
+    '<div class="fg" style="margin-top:6px"><label>Locales donde trabaja</label>'+_persSedeChecks(p.sedes||[])+'</div>',
     '<button class="btn btn-danger btn-sm" onclick="delPersona(\''+id+'\')" style="margin-right:auto">&#128465; Eliminar</button>'+
     '<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button>'+
     '<button class="btn btn-primary" onclick="saveEditPersona(\''+id+'\')">Guardar</button>',
@@ -3211,7 +3252,7 @@ function delPersona(id){
 const ASIG_COLUMNAS = [
   {key:'tipo',    label:'Tipo'},
   {key:'empresa', label:'Empresa'},
-  {key:'sede',    label:'Sede'},
+  {key:'sede',    label:'Local'},
   {key:'area',    label:'Área'},
   {key:'persona', label:'Persona'},
   {key:'cargo',   label:'Cargo'},
@@ -3295,7 +3336,7 @@ function renderAsignaciones() {
         '</select>'
       : '')+
     '<select id="afSede" style="width:auto;min-width:130px" onchange="actualizarAreasAsig()">'+
-      '<option value="">Todas las sedes</option>'+
+      '<option value="">Todos los locales</option>'+
       sedesOpts.map(s=>'<option value="'+escHtml(s.id)+'"'+(f.sede===s.id?' selected':'')+'>'+escHtml(s.nombre)+'</option>').join('')+
     '</select>'+
     '<select id="afArea" style="width:auto;min-width:110px" onchange="filtrarAsignaciones()">'+
@@ -3327,7 +3368,7 @@ function renderAsignaciones() {
         '<th onclick="setAsigSort(\'eq_id\')" style="cursor:pointer">Equipo '+sortIconAsig('eq_id')+'</th>'+
     (asigColOn('tipo')?'<th onclick="setAsigSort(\'tipo\')" style="cursor:pointer">Tipo '+sortIconAsig('tipo')+'</th>':'')+
     (empresas.length>1 && asigColOn('empresa')?'<th onclick="setAsigSort(\'empresa\')" style="cursor:pointer">Empresa '+sortIconAsig('empresa')+'</th>':'')+
-    (asigColOn('sede')?'<th onclick="setAsigSort(\'sede\')" style="cursor:pointer">Sede '+sortIconAsig('sede')+'</th>':'')+
+    (asigColOn('sede')?'<th onclick="setAsigSort(\'sede\')" style="cursor:pointer">Local '+sortIconAsig('sede')+'</th>':'')+
     (asigColOn('area')?'<th onclick="setAsigSort(\'area\')" style="cursor:pointer">Área '+sortIconAsig('area')+'</th>':'')+
     (asigColOn('persona')?'<th onclick="setAsigSort(\'persona\')" style="cursor:pointer">Persona '+sortIconAsig('persona')+'</th>':'')+
     (asigColOn('cargo')?'<th onclick="setAsigSort(\'cargo\')" style="cursor:pointer">Cargo '+sortIconAsig('cargo')+'</th>':'')+
@@ -3464,10 +3505,10 @@ function asignarEquipo(eqId){
   const sedes = c.sedes||[];
   // Precheck: sin sedes creadas, no se puede asignar. Damos mensaje claro.
   if (sedes.length === 0) {
-    openMo('No hay sedes creadas',
+    openMo('No hay locales creados',
       '<div style="padding:20px;text-align:center;color:var(--t2)">'+
         '<div style="font-size:32px;margin-bottom:12px">&#127970;</div>'+
-        '<div>Para asignar equipos primero necesitas crear al menos una sede.</div>'+
+        '<div>Para asignar equipos primero necesitas crear al menos un local.</div>'+
       '</div>',
       '<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button>'+
       '<button class="btn btn-primary" onclick="closeMo();go(\'empresas\')">Ir a Mi empresa</button>'
@@ -3483,8 +3524,8 @@ function asignarEquipo(eqId){
     '<div class="fgrid f2">'+
       // SEDE
       '<div class="fg" style="grid-column:1/-1">'+
-        '<label>Sede / Sucursal <span class="req">*</span></label>'+
-        '<select id="asS" onchange="onSedeAsig(this.value)"><option value="">Selecciona sede</option>'+sedeOpts+'</select>'+
+        '<label>Local <span class="req">*</span></label>'+
+        '<select id="asS" onchange="onSedeAsig(this.value)"><option value="">Selecciona local</option>'+sedeOpts+'</select>'+
       '</div>'+
       // UBICACION — el select propone las ubicaciones de la sede; el input libre
       // sirve para escribir una nueva. Ambos se mantienen sincronizados.
@@ -3500,12 +3541,12 @@ function asignarEquipo(eqId){
       '<div class="fg">'+
         '<label>Persona</label>'+
         '<select id="asPsel" onchange="onPersonaAsig(this.value)" disabled>'+
-          '<option value="">Primero elige una sede</option>'+
+          '<option value="">Primero elige un local</option>'+
         '</select>'+
         '<div id="asPersonaHint" style="font-size:11px;color:var(--t3);margin-top:4px">'+
           (totalPersonas===0
             ? 'Aún no hay personas creadas. <a href="#" onclick="closeMo();go(\'personas\');return false" style="color:var(--accent)">Créalas en Personas</a> primero.'
-            : '¿Falta alguien? <a href="#" onclick="closeMo();go(\'personas\');return false" style="color:var(--accent)">Créala en Personas</a> o revisa que tenga esta sede asignada.'
+            : '¿Falta alguien? <a href="#" onclick="closeMo();go(\'personas\');return false" style="color:var(--accent)">Créala en Personas</a> o revisa que tenga este local asignado.'
           )+
         '</div>'+
       '</div>'+
@@ -3551,7 +3592,7 @@ function onSedeAsig(sedeId){
   const hint=$('asPersonaHint');
   if(!sedeId){
     sel.disabled=true;
-    sel.innerHTML='<option value="">Primero elige una sede</option>';
+    sel.innerHTML='<option value="">Primero elige un local</option>';
     $('asCa').value='';
     return;
   }
@@ -3564,12 +3605,12 @@ function onSedeAsig(sedeId){
   // ninguna en esta sede" — ayuda al usuario a entender qué revisar.
   if (hint) {
     if (personas.length === 0 && totalPersonas > 0) {
-      hint.innerHTML = '<span style="color:var(--yellow)">⚠ Hay '+totalPersonas+' persona(s) creada(s), pero ninguna tiene esta sede asignada. '+
-        '<a href="#" onclick="closeMo();go(\'personas\');return false" style="color:var(--accent)">Edítalas en Personas</a> para marcar la sede.</span>';
+      hint.innerHTML = '<span style="color:var(--yellow)">⚠ Hay '+totalPersonas+' persona(s) creada(s), pero ninguna tiene este local asignado. '+
+        '<a href="#" onclick="closeMo();go(\'personas\');return false" style="color:var(--accent)">Edítalas en Personas</a> para marcar el local.</span>';
     } else if (personas.length === 0) {
       hint.innerHTML = 'Sin personas creadas. <a href="#" onclick="closeMo();go(\'personas\');return false" style="color:var(--accent)">Créalas en Personas</a> primero.';
     } else {
-      hint.innerHTML = personas.length+' persona(s) en esta sede. ¿Falta alguien? <a href="#" onclick="closeMo();go(\'personas\');return false" style="color:var(--accent)">Créala en Personas</a>.';
+      hint.innerHTML = personas.length+' persona(s) en este local. ¿Falta alguien? <a href="#" onclick="closeMo();go(\'personas\');return false" style="color:var(--accent)">Créala en Personas</a>.';
     }
   }
   $('asCa').value = '';
@@ -3588,7 +3629,7 @@ function onPersonaAsig(pid){
   }
 }
 function saveAsig(eqId){
-  const sedeId=$('asS')?.value;if(!sedeId){toast('Selecciona una sede','err');return;}
+  const sedeId=$('asS')?.value;if(!sedeId){toast('Selecciona un local','err');return;}
   const personaId=$('asPsel')?.value||'';
   const persona=personaId?getPersona(personaId):null;
   // Cerrar asignaciones activas previas (y sincronizar el cambio)
@@ -3667,250 +3708,6 @@ function addHistorialPara(eqId) {
 
 
 
-// ============================================================
-     // CONTROL DE TINTA
-// ============================================================
-const TINTA_COLORES = [
-  {key:'negro',    label:'Negro',    color:'#1a1a2e'},
-  {key:'cian',     label:'Cian',     color:'#06b6d4'},
-  {key:'magenta',  label:'Magenta',  color:'#ec4899'},
-  {key:'amarillo', label:'Amarillo', color:'#eab308'},
-];
-const TINTA_TANQUE_ML = 70;
-const TINTA_PARTE_ML = TINTA_TANQUE_ML / 4; // 17.5ml = 1/4 del estanque
-
-// Las compras de tinta SON compras normales (módulo Compras), marcadas con
-     // tinta_color/tinta_ml. El módulo de tinta solo las reconoce y las suma;
-     // no existe una tabla ni un registro aparte.
-     const coTintaCompras  = () => (DB.compras||[]).filter(c=>c.co===DB.co && c.tinta_color);
-     const coTintaRecargas = () => (DB.tinta_recargas||[]).filter(r=>r.co===DB.co);
-
-// ml usados de un color en una recarga: (4 - nivel_antes) * 17.5.
-// nivel_antes = cuanto quedaba en el estanque ANTES de rellenar (0 a 4 cuartos).
-// Si el campo viene vacio/undefined, ese color no se toco en esa recarga.
-function tintaMlUsados(recarga, colorKey) {
-  const v = recarga[colorKey];
-  if (v===null || v===undefined || v==='') return 0;
-  const nivel = Number(v);
-  if (isNaN(nivel)) return 0;
-  return (4 - nivel) * TINTA_PARTE_ML;
-}
-
-function stockTinta(colorKey) {
-    const comprado = coTintaCompras().filter(c=>c.tinta_color===colorKey).reduce((s,c)=>s+(Number(c.tinta_ml)||0),0);
-  const usado = coTintaRecargas().reduce((s,r)=>s+tintaMlUsados(r,colorKey),0);
-  return comprado - usado;
-}
-
-function partesLabel(v) {
-  if (v===null || v===undefined || v==='') return '<span style="color:var(--t3);font-size:11px">no se rellenó</span>';
-  const n = Number(v);
-  return '<span class="mono" style="font-size:11px">'+n+'/4</span>';
-}
-
-function mlUsadosLabel(recarga, colorKey) {
-  const v = recarga[colorKey];
-  if (v===null || v===undefined || v==='') return '<span style="color:var(--t3);font-size:11px">no se rellenó</span>';
-  const ml = tintaMlUsados(recarga, colorKey);
-  return '<span class="mono" style="font-size:11px">'+ml.toFixed(1)+' ml</span>';
-}
-
-let _tintaRecSort = { col:'', dir:'asc' };
-function sortTintaRecargas(lista) {
-  const { col, dir } = _tintaRecSort;
-  if (!col) return lista;
-  const val = (r) => {
-    switch (col) {
-      case 'fecha': return r.fecha||'';
-      case 'impresora': {
-        const eq = getEq(r.eq_id);
-        return (eq?((eq.marca||'')+' '+(eq.modelo||'')):(r.eq_id||'')).toLowerCase();
-      }
-      case 'sede': {
-        const eq = getEq(r.eq_id);
-        const loc = coLocales().find(l=>l.id===eq?.local_id);
-        return (loc?.nombre||'').toLowerCase();
-      }
-      case 'area': {
-        const eq = getEq(r.eq_id);
-        return (eq?.area||'').toLowerCase();
-      }
-            case 'negro':    return (r.negro===null||r.negro===undefined||r.negro==='')?-1:tintaMlUsados(r,'negro');
-      case 'cian':     return (r.cian===null||r.cian===undefined||r.cian==='')?-1:tintaMlUsados(r,'cian');
-      case 'magenta':  return (r.magenta===null||r.magenta===undefined||r.magenta==='')?-1:tintaMlUsados(r,'magenta');
-      case 'amarillo': return (r.amarillo===null||r.amarillo===undefined||r.amarillo==='')?-1:tintaMlUsados(r,'amarillo');
-      case 'contador': return Number(r.cont_total)||0;
-      default: return 0;
-    }
-  };
-  return [...lista].sort((a,b) => {
-    const va = val(a), vb = val(b);
-    const r = va<vb?-1:va>vb?1:0;
-    return dir==='asc'?r:-r;
-  });
-}
-function setTintaRecSort(col) {
-  if (_tintaRecSort.col===col) _tintaRecSort.dir = _tintaRecSort.dir==='asc'?'desc':'asc';
-  else { _tintaRecSort.col=col; _tintaRecSort.dir='asc'; }
-  go('tinta');
-}
-function sortIconTintaRec(col) {
-  if (_tintaRecSort.col!==col) return '<span style="color:var(--t3);font-size:9px">&#8597;</span>';
-  return _tintaRecSort.dir==='asc'?'<span style="font-size:9px">&#8593;</span>':'<span style="font-size:9px">&#8595;</span>';
-}
-
-
-function renderTinta() {
-  if (!hayEmpresa()) { avisarSinEmpresa(); return ''; }
-  const stockCards = TINTA_COLORES.map(c=>{
-    const disp = stockTinta(c.key);
-    return '<div class="stat" style="border-left:4px solid '+c.color+'">'+
-      '<div class="sl">'+c.label+'</div>'+
-      '<div class="sv mono" style="font-size:16px">'+disp.toFixed(1)+' ml</div>'+
-      '<div style="font-size:11px;color:var(--t3)">'+(disp/1000).toFixed(2)+' L disponibles</div>'+
-    '</div>';
-  }).join('');
-
-      const recargas = sortTintaRecargas(coTintaRecargas().slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||'')));
-  const compras = coTintaCompras().slice().sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
-
-  const tablaRecargas = !recargas.length
-    ? '<div class="empty-state"><div class="ei">&#128167;</div>Sin recargas registradas</div>'
-        : '<div class="card"><div class="tw"><table><thead><tr><th onclick="setTintaRecSort(\'fecha\')" style="cursor:pointer">Fecha '+sortIconTintaRec('fecha')+'</th><th onclick="setTintaRecSort(\'impresora\')" style="cursor:pointer">Impresora '+sortIconTintaRec('impresora')+'</th><th onclick="setTintaRecSort(\'sede\')" style="cursor:pointer">Sede '+sortIconTintaRec('sede')+'</th><th onclick="setTintaRecSort(\'area\')" style="cursor:pointer">Área '+sortIconTintaRec('area')+'</th><th onclick="setTintaRecSort(\'negro\')" style="cursor:pointer">Negro '+sortIconTintaRec('negro')+'</th><th onclick="setTintaRecSort(\'cian\')" style="cursor:pointer">Cian '+sortIconTintaRec('cian')+'</th><th onclick="setTintaRecSort(\'magenta\')" style="cursor:pointer">Magenta '+sortIconTintaRec('magenta')+'</th><th onclick="setTintaRecSort(\'amarillo\')" style="cursor:pointer">Amarillo '+sortIconTintaRec('amarillo')+'</th><th onclick="setTintaRecSort(\'contador\')" style="cursor:pointer">Contador (B/N - Color - Total) '+sortIconTintaRec('contador')+'</th><th></th></tr></thead><tbody>'+
-      recargas.map(r=>{
-        const eq = getEq(r.eq_id);
-        return '<tr>'+
-          '<td class="td-muted">'+(r.fecha?fDate(r.fecha):'-')+'</td>'+
-          '<td>'+(eq?escHtml((eq.marca||'')+' '+(eq.modelo||'')):escHtml(r.eq_id))+
-            '<div class="td-muted mono" style="font-size:10.5px">'+escHtml(r.eq_id)+'</div></td>'+
-          '<td class="td-muted">'+(coLocales().find(l=>l.id===eq?.local_id)?.nombre?escHtml(coLocales().find(l=>l.id===eq?.local_id).nombre):'—')+'</td>'+
-          '<td class="td-muted">'+(eq?.area?escHtml(eq.area):'—')+'</td>'+
-                    '<td>'+mlUsadosLabel(r,'negro')+'</td>'+
-          '<td>'+mlUsadosLabel(r,'cian')+'</td>'+
-          '<td>'+mlUsadosLabel(r,'magenta')+'</td>'+
-          '<td>'+mlUsadosLabel(r,'amarillo')+'</td>'+
-          '<td class="mono td-muted" style="font-size:11px">'+(r.cont_bn||0)+' / '+(r.cont_color||0)+' / '+(r.cont_total||0)+'</td>'+
-          '<td><button class="btn btn-ghost btn-sm btn-icon" onclick="eliminarRecargaTinta(\''+r.id+'\')" title="Eliminar">&#10005;</button></td>'+
-        '</tr>';
-      }).join('')+
-    '</tbody></table></div></div>';
-
-const tablaCompras = !compras.length
-         ? '<div class="empty-state"><div class="ei">&#128722;</div>Sin compras registradas</div>'
-         : '<div class="card"><div class="tw"><table><thead><tr><th>Fecha</th><th>Color</th><th>Cantidad</th><th>Proveedor</th><th>Monto</th><th>Compra</th><th></th></tr></thead><tbody>'+
-           compras.map(c=>{
-                        const ci = TINTA_COLORES.find(t=>t.key===c.tinta_color);
-                        return '<tr>'+
-                                       '<td class="td-muted">'+(c.fecha?fDate(c.fecha):'-')+'</td>'+
-                                       '<td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+(ci?ci.color:'#999')+';margin-right:6px"></span>'+(ci?ci.label:c.tinta_color)+'</td>'+
-                                       '<td class="mono">'+(c.tinta_ml||0)+' ml</td>'+
-                                       '<td class="td-muted">'+escHtml(c.proveedor||'-')+'</td>'+
-                                       '<td class="mono">'+(c.monto?fCLP(c.monto):'-')+'</td>'+
-                                                                              '<td class="mono" style="font-size:11px"><span style="color:var(--accent);text-decoration:underline;cursor:pointer" onclick="verCompra(\'' +c.id+ '\')">'+escHtml(c.id)+'</span></td>'+
-                                       '<td><button class="btn btn-ghost btn-sm btn-icon" onclick="eliminarCompraTinta(\''+c.id+'\')" title="Eliminar compra">&#10005;</button></td>'+
-                                     '</tr>';
-           }).join('')+
-         '</tbody></table></div></div>';
-
-  return (
-    '<div class="g4" style="margin-bottom:16px">'+stockCards+'</div>'+
-        '<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center">'+
-      '<button class="btn btn-primary btn-sm" onclick="abrirRecargaTinta()">+ Registrar recarga</button>'+
-      '<span style="font-size:11.5px;color:var(--t3)">Las compras de tinta se registran en Compras, marcándolas como tinta al editarlas.</span>'+
-    '</div>'+
-        '<div style="font-size:13px;font-weight:600;margin-bottom:8px">Recargas recientes</div>'+
-    tablaRecargas+
-    '<div style="font-size:13px;font-weight:600;margin:20px 0 8px">Compras de tinta</div>'+
-    tablaCompras
-  );
-}
-
-function abrirRecargaTinta() {
-  if (!hayEmpresa()) { avisarSinEmpresa(); return; }
-  const impresoras = DB.equipos.filter(e=>e.co===DB.co && /impresora/i.test(e.tipo||'') && e.estado!=='De baja' && e.estado!=='Dado de baja');
-  const hoy = new Date().toISOString().slice(0,10);
-  const nivelOpts = '<option value="">No se rellenó esta vez</option>'+
-    '<option value="0">Vacío (0/4)</option>'+
-    '<option value="1">1/4</option>'+
-    '<option value="2">2/4 (mitad)</option>'+
-    '<option value="3">3/4</option>'+
-    '<option value="4">Ya estaba lleno (4/4)</option>';
-  openMo('Registrar recarga de tinta',
-    '<div class="fgrid f2">'+
-      '<div class="fg" style="grid-column:1/-1"><label>Impresora <span class="req">*</span></label><select id="rtEq">'+
-        (impresoras.length? impresoras.map(e=>'<option value="'+e.id+'">'+e.id+' - '+escHtml(e.marca||'')+' '+escHtml(e.modelo||'')+'</option>').join('') : '<option value="">Sin impresoras registradas</option>')+
-      '</select></div>'+
-      '<div class="fg"><label>Fecha</label><input type="date" id="rtFecha" value="'+hoy+'"></div>'+
-    '</div>'+
-    '<div style="margin:14px 0 6px;font-size:12.5px;font-weight:600">Nivel del estanque ANTES de rellenar (se calcula solo cuánto usaste para dejarlo lleno)</div>'+
-    '<div class="fgrid f2" style="gap:10px">'+
-      TINTA_COLORES.map(c=>
-        '<div class="fg"><label><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+c.color+';margin-right:5px"></span>'+c.label+'</label>'+
-        '<select id="rt_'+c.key+'" onchange="_actualizarMlTinta(\''+c.key+'\')">'+nivelOpts+'</select>'+
-        '<div id="rt_'+c.key+'_ml" style="font-size:11px;color:var(--t3);margin-top:3px"></div>'+
-        '</div>'
-      ).join('')+
-    '</div>'+
-    '<div style="margin:14px 0 6px;font-size:12.5px;font-weight:600">Contador de impresiones de la impresora (al momento de la recarga)</div>'+
-    '<div class="fgrid f2" style="gap:10px">'+
-      '<div class="fg"><label>Blanco y negro</label><input type="number" id="rtBn" min="0" placeholder="0"></div>'+
-      '<div class="fg"><label>Color</label><input type="number" id="rtColor" min="0" placeholder="0"></div>'+
-      '<div class="fg" style="grid-column:1/-1"><label>Total</label><input type="number" id="rtTotal" min="0" placeholder="0"></div>'+
-    '</div>'+
-    '<div class="fg" style="margin-top:10px"><label>Notas</label><textarea id="rtNotas" style="min-height:50px"></textarea></div>',
-    '<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button>'+
-    '<button class="btn btn-primary" onclick="guardarRecargaTinta()">Guardar</button>',
-    'lg'
-  );
-}
-
-function _actualizarMlTinta(colorKey) {
-  const sel = $('rt_'+colorKey);
-  const out = $('rt_'+colorKey+'_ml');
-  if (!sel || !out) return;
-  if (sel.value==='') { out.textContent=''; return; }
-  const ml = (4-Number(sel.value))*TINTA_PARTE_ML;
-  out.textContent = '~'+ml+'ml usados para dejarlo lleno';
-}
-
-function guardarRecargaTinta() {
-  const eqId = $('rtEq')?.value;
-  if (!eqId) { toast('Selecciona una impresora','err'); return; }
-  const recarga = {
-    id: 'RT-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),
-    co: DB.co, eq_id: eqId,
-    fecha: $('rtFecha')?.value || new Date().toISOString().slice(0,10),
-    negro: $('rt_negro')?.value ?? '',
-    cian: $('rt_cian')?.value ?? '',
-    magenta: $('rt_magenta')?.value ?? '',
-    amarillo: $('rt_amarillo')?.value ?? '',
-    cont_bn: parseInt($('rtBn')?.value)||0,
-    cont_color: parseInt($('rtColor')?.value)||0,
-    cont_total: parseInt($('rtTotal')?.value)||0,
-    notas: $('rtNotas')?.value || '',
-  };
-  if (!DB.tinta_recargas) DB.tinta_recargas = [];
-  DB.tinta_recargas.push(recarga);
-  if (cloudMode) cloudWrite('tinta_recarga_add', { tinta_recarga: recarga });
-  addLog('Registró recarga de tinta','tinta', eqId);
-  closeMo();
-  toast('Recarga registrada');
-  go('tinta');
-}
-
-function eliminarRecargaTinta(id) {
-  DB.tinta_recargas = (DB.tinta_recargas||[]).filter(r=>r.id!==id);
-  if (cloudMode) cloudWrite('tinta_recarga_del', { id });
-  toast('Recarga eliminada');
-  go('tinta');
-}
-
-function eliminarCompraTinta(id) {
-            DB.compras = (DB.compras||[]).filter(c=>c.id!==id);
-            if (cloudMode) cloudWrite('compra_del', { id });
-            toast('Compra eliminada');
-            go('tinta');
-     }
 // ============================================================
      // LICENCIAS
      // ============================================================
@@ -4642,9 +4439,9 @@ function empresaForm(e){
       '<div id="urlPreview" style="margin-top:8px;font-size:11px;font-family:var(--mono);color:var(--t2);line-height:1.6"></div>'+
     '</div>'+
   '</div>'+
-  '<div style="margin-top:18px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="font-size:11px;font-weight:600;color:var(--text3);letter-spacing:1px">SEDES</div><button class="btn btn-ghost btn-sm" onclick="addSedeRow()">+ Anadir sede</button></div>'+
+  '<div style="margin-top:18px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="font-size:11px;font-weight:600;color:var(--text3);letter-spacing:1px">LOCALES</div><button class="btn btn-ghost btn-sm" onclick="addSedeRow()">+ Añadir local</button></div>'+
   '<div id="sedeRows">'+sedesHTML+'</div>'+
-  (!e?.sedes?.length?'<div id="sedeEmpty" style="font-size:12px;color:var(--text3);padding:8px 0">Sin sedes. Haz clic en Anadir sede.</div>':'')+
+  (!e?.sedes?.length?'<div id="sedeEmpty" style="font-size:12px;color:var(--text3);padding:8px 0">Sin locales. Haz clic en Añadir local.</div>':'')+
   '</div>';
 }
 
@@ -4687,7 +4484,7 @@ function quitarLogoEmpresa(){
 function onLogoEmpresaChangeEdit(ev){const file=ev.target.files?.[0];if(!file)return;if(file.size>500*1024){toast('El logo excede 500 KB. Comprímelo o usa otro.','err');ev.target.value='';return;}const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||'');const hidden=$('eeLogoData');if(hidden)hidden.value=data;const prev=$('eeLogoPrev');if(prev)prev.innerHTML='<img src="'+data+'" style="max-width:100%;max-height:100%;object-fit:contain">';};reader.onerror=()=>toast('No se pudo leer el archivo','err');reader.readAsDataURL(file);}function quitarLogoEmpresaEdit(){const hidden=$('eeLogoData');if(hidden)hidden.value='';const prev=$('eeLogoPrev');if(prev)prev.innerHTML='<span style="color:var(--t3);font-size:20px">&#127970;</span>';const file=$('eeLogoFile');if(file)file.value='';}let _sr=0;
 function sedeRow(i,s){
   return '<div id="sd'+i+'" data-sid="'+escHtml(s?.id||'')+'" style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:7px;margin-bottom:7px;align-items:start">'+
-    '<input type="text" id="sdN'+i+'" placeholder="Nombre sede" value="'+escHtml(s?.nombre||'')+'">'+
+    '<input type="text" id="sdN'+i+'" placeholder="Nombre local" value="'+escHtml(s?.nombre||'')+'">'+
     '<input type="text" id="sdD'+i+'" placeholder="Direccion" value="'+(s?.dir||'')+'">'+
     '<input type="text" id="sdU'+i+'" placeholder="Ubicaciones (separadas por coma)" value="'+(s?.ubicaciones?.join(',')||'')+'">'+
     '<button class="btn btn-danger btn-sm btn-icon" onclick="document.getElementById(\'sd'+i+'\').remove()">&#10005;</button>'+
@@ -6020,7 +5817,7 @@ function renderComprasTable() {
         '<td style="width:28px" onclick="event.stopPropagation()">'+
           (isPend?'<input type="checkbox" style="accent-color:var(--accent);width:auto" onchange="toggleSelPago(\''+c.id+'\',this.checked)">':'')+'</td>'+
         '<td class="td-id">'+c.id+'</td>'+
-        '<td style="font-size:12px;color:var(--t2)">'+(loc?loc.nombre:'<span style="color:var(--t3)">Sin sede</span>')+'</td>'+
+        '<td style="font-size:12px;color:var(--t2)">'+(loc?loc.nombre:'<span style="color:var(--t3)">Sin local</span>')+'</td>'+
         '<td style="font-weight:500">'+escHtml(c.proveedor)+'</td>'+
         '<td class="td-m mono">'+c.tipo_doc+' '+c.num_doc+'</td>'+
         '<td class="td-m">'+fDate(c.fecha)+'</td>'+
@@ -6109,7 +5906,7 @@ function renderCompras() {
         '<option value="pagado"'+(f.estado==='pagado'?' selected':'')+'>Pagado</option>'+
       '</select>'+
       '<select id="cpFiltSede" style="width:auto" onchange="filtrarCompras()">'+
-        '<option value="">Todas las sedes</option>'+
+        '<option value="">Todos los locales</option>'+
         locs.map(l=>'<option value="'+escHtml(l.id)+'"'+(f.sede===l.id?' selected':'')+'>'+escHtml(l.nombre)+'</option>').join('')+
       '</select>'+
     '</div>'+
@@ -6135,7 +5932,7 @@ function renderCompras() {
     '<div class="card"><div class="tw">'+
     '<table><thead><tr>'+
       '<th style="width:28px"></th>'+
-      '<th>ID</th><th>Sede</th><th>Proveedor</th><th>Documento</th>'+
+      '<th>ID</th><th>Local</th><th>Proveedor</th><th>Documento</th>'+
       '<th>Fecha</th><th>Financiador</th><th style="text-align:right">Monto</th>'+
       '<th>Estado pago</th><th>Equipos</th><th></th>'+
     '</tr></thead>'+
@@ -6151,7 +5948,7 @@ function renderCompras() {
         '<td style="width:28px" onclick="event.stopPropagation()">'+
           (isPend?'<input type="checkbox" style="accent-color:var(--accent);width:auto" onchange="toggleSelPago(\''+c.id+'\',this.checked)">':'')+'</td>'+
         '<td class="td-id">'+c.id+'</td>'+
-        '<td style="font-size:12px;color:var(--t2)">'+(loc?loc.nombre:'<span style="color:var(--t3)">Sin sede</span>')+'</td>'+
+        '<td style="font-size:12px;color:var(--t2)">'+(loc?loc.nombre:'<span style="color:var(--t3)">Sin local</span>')+'</td>'+
         '<td style="font-weight:500">'+escHtml(c.proveedor)+'</td>'+
         '<td class="td-m mono">'+c.tipo_doc+' '+c.num_doc+'</td>'+
         '<td class="td-m">'+fDate(c.fecha)+'</td>'+
@@ -6177,14 +5974,14 @@ function renderCompras() {
   // Panel lateral — resumen por sede
   '<div>'+
     '<div class="card cp" style="margin-bottom:12px">'+
-      '<div class="card-title">&#127970; Por sede</div>'+
+      '<div class="card-title">&#127970; Por local</div>'+
       (Object.keys(porSede).length===0&&!sinSede.length?
         '<div style="color:var(--t3);font-size:12px">Sin datos</div>'
         :
         Object.entries(porSede).map(([nombre,monto])=>
           '<div class="dr"><span class="dl" style="font-size:12px">'+nombre+'</span><span class="dv mono" style="font-size:12px">'+fCLP(monto)+'</span></div>'
         ).join('')+
-        (sinSede.length?'<div class="dr"><span class="dl" style="font-size:12px;color:var(--t3)">Sin sede</span><span class="dv mono" style="font-size:12px">'+fCLP(sinSede.reduce((s,c)=>s+c.monto,0))+'</span></div>':'')
+        (sinSede.length?'<div class="dr"><span class="dl" style="font-size:12px;color:var(--t3)">Sin local</span><span class="dv mono" style="font-size:12px">'+fCLP(sinSede.reduce((s,c)=>s+c.monto,0))+'</span></div>':'')
       )+
     '</div>'+
     '<div class="card cp">'+
@@ -6221,7 +6018,7 @@ function verCompra(id) {
     '<div id="cd-datos">'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">'+
         row('ID',comp.id,'mono accent')+
-        row('Sede',loc?loc.nombre:'Sin sede')+
+        row('Local',loc?loc.nombre:'Sin local')+
         row('Proveedor','<strong>'+comp.proveedor+'</strong>')+
         row('RUT proveedor',comp.rut_prov||'—','mono')+
         row('Documento',comp.tipo_doc+' '+comp.num_doc,'mono')+
@@ -6313,7 +6110,7 @@ function avisarSinEmpresa(){
     '<div style="font-size:13px;line-height:1.6">'+
       '<p style="margin-bottom:10px">No hay una empresa seleccionada, por lo que no se pueden generar los códigos de compras y equipos.</p>'+
       (esSuper
-        ? '<p style="color:var(--t2)">Ve a <strong>Empresas</strong> y crea una empresa (con su prefijo y sedes) antes de registrar compras.</p>'
+        ? '<p style="color:var(--t2)">Ve a <strong>Empresas</strong> y crea una empresa (con su prefijo y locales) antes de registrar compras.</p>'
         : '<p style="color:var(--t2)">Tu usuario no tiene una empresa asignada. Pide a un administrador que te asigne una en <strong>Usuarios</strong>.</p>')+
     '</div>',
     '<button class="btn btn-secondary" onclick="closeMo()">Cerrar</button>'+
@@ -6546,7 +6343,7 @@ function guardarStep1YSeguir() {
 function renderStep2() {
   const d    = _wiz.datos;
   const locs = coLocales();
-  const locOpts = '<option value="">Sin sede</option>'+
+  const locOpts = '<option value="">Sin local</option>'+
     locs.map(l=>'<option value="'+escHtml(l.id)+'"'+(d.local_id===l.id?' selected':'')+'>'+escHtml(l.nombre)+'</option>').join('');
 
   $('mc').innerHTML =
@@ -6632,7 +6429,6 @@ function renderStep2() {
           ['Cámara','Camara','IP,Resolución,Ubicación'],
           ['Switch','Switch','Puertos,Velocidad'],
           ['BAM','BAM','Compañía,N° Línea,Plan'],
-          ['Tinta','Tinta',''],
         ].map(([label,tipo,specs])=>
           '<button class="btn btn-ghost btn-xs" style="text-align:left;justify-content:flex-start" onclick="agregarFilaEquipo(\''+tipo+'\',\''+specs+'\')">'+
             '+ '+(TIPO_ICON[tipo]||'📦')+' '+label+
@@ -6676,7 +6472,7 @@ function agregarFilaEquipo(tipo, specsTemplate) {
 
   tbody.appendChild(tr);
   updateWizCount();
-  setTimeout(()=>{ (tipo==='Tinta' ? $('ewTintaColor'+i) : $('ewMa'+i))?.focus(); }, 50);
+  setTimeout(()=>{ $('ewMa'+i)?.focus(); }, 50);
 }
 
 // Lista de tipos para la fila de la compra: la base propia de este asistente
@@ -6684,13 +6480,13 @@ function agregarFilaEquipo(tipo, specsTemplate) {
 // funcionando) + cualquier tipo que ya se haya usado en la empresa — incluye
 // los que alguien escribió a mano aquí o en el editor de equipos — para que,
 // una vez agregado una vez, quede disponible para elegir después sin tocar
-// código. "Tinta" y "Otro" quedan siempre al final.
+// código. "Otro" queda siempre al final.
 const TIPOS_FILA_COMPRA_BASE = ['PC','Notebook','Monitor','Impresora','Camara','Router','Access Point','Switch','BAM','Server','Tablet','UPS','Teclado','Mouse','Accesorio'];
 function tiposFilaCompra() {
-  const usados = (typeof coEq==='function'?coEq():[]).map(e=>e.tipo).filter(t=>t && t!=='Tinta' && t!=='Otro');
+  const usados = (typeof coEq==='function'?coEq():[]).map(e=>e.tipo).filter(t=>t && t!=='Otro');
   const set = new Set([...TIPOS_FILA_COMPRA_BASE, ...usados]);
   const arr = Array.from(set).sort((a,b)=>a.localeCompare(b));
-  arr.push('Tinta','Otro');
+  arr.push('Otro');
   return arr;
 }
 // Handler del select de Tipo en una fila de la compra: reconstruye la fila
@@ -6701,20 +6497,17 @@ function onTipoFilaChange(i) {
   const sel = $('ewT'+i);
   if (sel && sel.value === '__custom__') setTimeout(()=>$('ewTCustom'+i)?.focus(), 30);
 }
-// Construye las celdas de una fila del paso "Equipos". La tinta no es un
-// equipo (no tiene marca/modelo/serie), así que su fila muestra Color y
-// Cantidad (ml) en una celda combinada en vez de los campos habituales.
+// Construye las celdas de una fila del paso "Equipos".
 function _filaEquipoCells(i, tipo, specsTemplate, numero) {
-  const esTinta = tipo === 'Tinta';
   const esCustom = tipo === '__custom__';
-  const suggestedId = esTinta ? '' : genEqId_new(numero-1);
+  const suggestedId = genEqId_new(numero-1);
   const listaTipos = tiposFilaCompra();
   return (
     '<td style="padding:5px 8px;color:var(--t3);font-size:11px;font-weight:600;width:24px">'+numero+'</td>'+
     '<td style="padding:4px 5px">'+
-      '<input type="text" id="ewId'+i+'" value="'+suggestedId+'" placeholder="'+(esTinta?'—':'Sin ID/QR')+'" '+
+      '<input type="text" id="ewId'+i+'" value="'+suggestedId+'" placeholder="Sin ID/QR" '+
         'style="font-size:11px;padding:5px 7px;width:90px;font-family:var(--mono)" '+
-        (esTinta ? 'disabled' : 'oninput="checkDuplicateId('+i+')"')+'>'+
+        'oninput="checkDuplicateId('+i+')">'+
     '</td>'+
     '<td style="padding:4px 5px;width:110px">'+
       '<select id="ewT'+i+'" onchange="onTipoFilaChange('+i+')" style="font-size:12px;padding:5px 6px">'+
@@ -6725,18 +6518,6 @@ function _filaEquipoCells(i, tipo, specsTemplate, numero) {
       '<input type="text" id="ewTCustom'+i+'" placeholder="Escribe el tipo (ej: Access Point)" '+
         'style="font-size:11px;padding:5px 7px;margin-top:4px;width:100%;display:'+(esCustom?'block':'none')+'">'+
     '</td>'+
-    (esTinta ?
-      '<td colspan="4" style="padding:4px 5px">'+
-        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+
-          '<label style="font-size:11px;color:var(--t3)">Color</label>'+
-          '<select id="ewTintaColor'+i+'" style="font-size:12px;padding:5px 6px">'+
-            TINTA_COLORES.map(c=>'<option value="'+c.key+'">'+c.label+'</option>').join('')+
-          '</select>'+
-          '<label style="font-size:11px;color:var(--t3)">Cantidad (ml)</label>'+
-          '<input type="number" id="ewTintaMl'+i+'" value="1000" min="1" style="font-size:12px;padding:5px 7px;width:90px">'+
-        '</div>'+
-      '</td>'
-    :
       '<td style="padding:4px 5px"><input type="text" id="ewMa'+i+'" placeholder="Dell, HP..." style="font-size:12px;padding:5px 7px;min-width:80px"></td>'+
       '<td style="padding:4px 5px"><input type="text" id="ewMo'+i+'" placeholder="Latitude 5520" style="font-size:12px;padding:5px 7px;min-width:100px"></td>'+
       '<td style="padding:4px 5px">'+
@@ -6744,8 +6525,7 @@ function _filaEquipoCells(i, tipo, specsTemplate, numero) {
           'style="font-size:12px;padding:5px 7px;min-width:100px;font-family:var(--mono)" '+
           'oninput="checkDuplicates()">'+
       '</td>'+
-      '<td style="padding:4px 5px"><input type="text" id="ewSp'+i+'" placeholder="'+(specsTemplate||'RAM, disco...')+'" style="font-size:12px;padding:5px 7px;min-width:120px"></td>'
-    )+
+      '<td style="padding:4px 5px"><input type="text" id="ewSp'+i+'" placeholder="'+(specsTemplate||'RAM, disco...')+'" style="font-size:12px;padding:5px 7px;min-width:120px"></td>'+
     '<td style="padding:4px 5px">'+
       '<button onclick="eliminarFilaEquipo(\'ewr'+i+'\')" '+
         'style="background:none;border:none;color:var(--t3);cursor:pointer;padding:4px 7px;border-radius:4px;font-size:14px" '+
@@ -6757,11 +6537,6 @@ function _filaEquipoCells(i, tipo, specsTemplate, numero) {
 function _agregarFila(eq) {
   agregarFilaEquipo(eq.tipo, '');
   const i = _wizRowCount - 1;
-  if (eq.tipo === 'Tinta') {
-    if ($('ewTintaColor'+i)) $('ewTintaColor'+i).value = eq.tinta_color||'negro';
-    if ($('ewTintaMl'+i))    $('ewTintaMl'+i).value    = eq.tinta_ml||1000;
-    return;
-  }
   if ($('ewMa'+i)) $('ewMa'+i).value = eq.marca||'';
   if ($('ewMo'+i)) $('ewMo'+i).value = eq.modelo||'';
   if ($('ewSn'+i)) $('ewSn'+i).value = eq.serie||'';
@@ -6800,7 +6575,7 @@ function checkDuplicateId(i) {
   const val = ($('ewId'+i)?.value||'').trim();
   const inp = $('ewId'+i);
   if (!inp) return;
-  if (!val) { inp.style.borderColor=''; inp.title='Vacío = sin ID/QR (mouse, teclado, tinta...)'; return; }
+  if (!val) { inp.style.borderColor=''; inp.title='Vacío = sin ID/QR (mouse, teclado, cables...)'; return; }
   // Check against existing equipos
   const exists = DB.equipos.some(e=>e.id===val);
   // Check against other rows
@@ -6849,7 +6624,7 @@ function actualizarTipoFila(i) {
        if (!sel || !tr) return;
        const numero = Array.from(tr.parentElement.children).indexOf(tr) + 1;
        tr.innerHTML = _filaEquipoCells(i, sel.value, '', numero);
-       setTimeout(()=>{ (sel.value==='Tinta' ? $('ewTintaColor'+i) : $('ewMa'+i))?.focus(); }, 30);
+       setTimeout(()=>{ $('ewMa'+i)?.focus(); }, 30);
 }
 
 // ── GUARDAR TODO ──────────────────────────────────────────
@@ -6857,10 +6632,8 @@ function guardarTodo() {
   const tbody = $('eqWizRows');
   const rows = tbody ? Array.from(tbody.children) : [];
 
-    // Recopilar equipos (y, aparte, las filas de tinta: no son equipos,
-  // van directo a marcar la compra con tinta_color/tinta_ml)
+  // Recopilar equipos
   const equiposData = [];
-  const tintaData = [];
   let rowIdx = 0;
   while (rowIdx < _wizRowCount) {
     const t = $('ewT'+rowIdx);
@@ -6871,12 +6644,6 @@ function guardarTodo() {
     const tipoFila = t.value === '__custom__'
       ? (($('ewTCustom'+rowIdx)?.value || '').trim() || 'Otro')
       : t.value;
-    if (tipoFila === 'Tinta') {
-      const ml = parseInt($('ewTintaMl'+rowIdx)?.value) || 0;
-      if (ml > 0) tintaData.push({ color: $('ewTintaColor'+rowIdx)?.value || 'negro', ml });
-      rowIdx++;
-      continue;
-    }
     const ma=$('ewMa'+rowIdx), mo=$('ewMo'+rowIdx),
           sn=$('ewSn'+rowIdx), sp=$('ewSp'+rowIdx),
           eid=$('ewId'+rowIdx);
@@ -6907,7 +6674,7 @@ function guardarTodo() {
     rowIdx++;
   }
 
-  if (equiposData.length===0 && tintaData.length===0 && !confirm('¿Guardar sin equipos? Podrás agregarlos después.')) return;
+  if (equiposData.length===0 && !confirm('¿Guardar sin equipos? Podrás agregarlos después.')) return;
 
   // Crear / actualizar compra
   let ocId = _wiz.compraId;
@@ -6984,19 +6751,6 @@ function guardarTodo() {
   addLog('Registró compra+equipos','compras',
     (ocId||'sin compra')+' · '+eqIds.length+' equipo'+(eqIds.length!==1?'s':''));
 
-  // La tinta no crea un equipo: marca la compra con tinta_color/tinta_ml
-  // (ver coTintaCompras/stockTinta en el módulo Control de tinta).
-  if (ocId && tintaData.length > 0) {
-    const comp = DB.compras.find(x=>x.id===ocId);
-    if (comp) {
-      comp.tinta_color = tintaData[0].color;
-      comp.tinta_ml = tintaData[0].ml;
-      if (tintaData.length > 1) {
-        toast('Solo se guardó el primer color de tinta; agrega los demás colores en otra compra.','info');
-      }
-    }
-  }
-
   // ── SYNC CON CLOUD ──
   if (typeof syncCompra === 'function' && ocId) {
     const compGuardada = DB.compras.find(x=>x.id===ocId);
@@ -7010,9 +6764,8 @@ function guardarTodo() {
   }
 
   // Mensaje final
-  const tintaMsg = tintaData.length ? ' + tinta' : '';
   const msg = ocId
-    ? 'Compra '+ocId+' guardada'+(eqIds.length?' con '+eqIds.length+' equipo'+(eqIds.length!==1?'s':''):'')+tintaMsg
+    ? 'Compra '+ocId+' guardada'+(eqIds.length?' con '+eqIds.length+' equipo'+(eqIds.length!==1?'s':''):'')
     : eqIds.length+' equipo'+(eqIds.length!==1?'s':'')+' registrado'+(eqIds.length!==1?'s':'')+' sin compra';
 
   toast(msg);
@@ -7062,7 +6815,7 @@ function renderStep3Confirmacion(ocId, eqIds) {
   '<div style="display:flex;flex-direction:column;gap:10px">'+
     '<div style="font-size:13px;font-weight:600;margin-bottom:4px">¿Qué deseas hacer ahora?</div>'+
     '<button class="btn btn-primary" onclick="irAAsignarEquipos()">'+
-      '&#128205; Asignar equipos a sedes/personas&#8594;'+
+      '&#128205; Asignar equipos a locales/personas&#8594;'+
     '</button>'+
     '<button class="btn btn-ghost btn-sm" onclick="iniciarWizardCompra()">+ Ingresar otra compra</button>'+
     '<button class="btn btn-ghost btn-sm" onclick="go(\'compras\')">Volver a compras</button>'+
@@ -7091,9 +6844,9 @@ function editarCompra(id) {
 
   openMo('Editar — '+comp.id,
     '<div class="fgrid f2">'+
-      '<div class="fg"><label>Sede</label>'+
+      '<div class="fg"><label>Local</label>'+
         '<select id="ecLocal" onchange="actualizarAreaEditCompra()">'+
-          '<option value="">Sin sede</option>'+
+          '<option value="">Sin local</option>'+
           locs.map(l=>'<option value="'+escHtml(l.id)+'"'+(comp.local_id===l.id?' selected':'')+'>'+escHtml(l.nombre)+'</option>').join('')+
         '</select></div>'+
       '<div class="fg"><label>Área / Oficina</label>'+
@@ -7456,7 +7209,7 @@ function renderQR() {
     {k:'marca',  l:'Marca'},
     {k:'modelo', l:'Modelo'},
     {k:'serie',  l:'N° Serie'},
-    {k:'local',  l:'Local / Sede'},
+    {k:'local',  l:'Local'},
     {k:'estado', l:'Estado'},
     {k:'empresa',l:'Empresa'},
   ];
@@ -7472,7 +7225,7 @@ function renderQR() {
       '<div class="card-title">Seleccionar equipos</div>'+
       // Filtro por sede
       '<div class="fg" style="margin-bottom:6px">'+
-        '<label>Sede</label>'+
+        '<label>Local</label>'+
         '<select onchange="_qr.selLocal=this.value;_qr.selArea=\'\';refreshQRModule()">'+
           '<option value="">Todas</option>'+
           locs.map(l=>'<option value="'+l.id+'"'+(l.id===_qr.selLocal?' selected':'')+'>'+escHtml(l.nombre)+'</option>').join('')+
@@ -7911,7 +7664,7 @@ function selTodosEq(checked) {
 }
 
 // ── IMPRESIÓN FICHA EQUIPO ────────────────────────────────
-function abrirAccionesMasivas(){if(_eqSel.size===0)return;openMo('Acciones masivas ('+_eqSel.size+' equipos)','<div style="display:flex;flex-direction:column;gap:8px">'+'<button class="btn btn-secondary" style="justify-content:flex-start" onclick="abrirCambioEstadoMasivo()">&#128257; Cambiar estado</button>'+'<button class="btn btn-secondary" style="justify-content:flex-start" onclick="abrirMoverSedeAreaMasivo()">&#128205; Mover a sede / área</button>'+'</div>','<button class="btn btn-secondary" onclick="closeMo()">Cerrar</button>');} function abrirCambioEstadoMasivo(){const n=_eqSel.size;openMo('Cambiar estado ('+n+' equipos)','<div class="fg"><label>Nuevo estado</label><select id="amEstado">'+ESTADOS_EQUIPO.filter(s=>s!=='Dado de baja'&&s!=='De baja').map(s=>'<option value="'+escHtml(s)+'">'+escHtml(s)+'</option>').join('')+'</select></div>'+'<p style="font-size:12px;color:var(--t3);margin-top:8px">Para dar de baja usa el botón de baja de cada equipo (pide motivo y quién autoriza). Los equipos con asignación activa no se pueden marcar como "Disponible"; se omitirán automáticamente.</p>','<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button><button class="btn btn-primary" onclick="confirmarCambioEstadoMasivo()">Aplicar</button>');} function confirmarCambioEstadoMasivo(){const nuevoEstado=$('amEstado')?.value;if(!nuevoEstado)return;let ok=0,omitidos=0;[..._eqSel].forEach(id=>{const e=DB.equipos.find(x=>x.id===id);if(!e)return;if(nuevoEstado==='Disponible'&&getAsigActiva(id)){omitidos++;return;}if(esDeBaja(e)||nuevoEstado==='Dado de baja'||nuevoEstado==='De baja'){omitidos++;return;}const estadoAntes=e.estado;if(estadoAntes===nuevoEstado)return;e.estado=nuevoEstado;if(typeof syncEquipo==='function')syncEquipo(e,false);const h={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado: '+estadoAntes+' → '+nuevoEstado+' (masivo)',prox:null};DB.historial.push(h);if(typeof syncHistorial==='function')syncHistorial(h);ok++;});addLog('Cambio de estado masivo','equipos',ok+' equipos a "'+nuevoEstado+'"'+(omitidos?', '+omitidos+' omitidos (asignados)':''));closeMo();_eqSel.clear();toast(ok+' equipo'+(ok!==1?'s':'')+' actualizado'+(ok!==1?'s':'')+(omitidos?', '+omitidos+' omitido'+(omitidos!==1?'s':'')+' por tener asignación activa':''));go('equipos');} function abrirMoverSedeAreaMasivo(){const n=_eqSel.size;const locs=coLocales();openMo('Mover a sede / área ('+n+' equipos)','<div class="fgrid f2"><div class="fg"><label>Sede</label><select id="amSede" onchange="$(\'amArea\').innerHTML=areaOptsForSede(this.value)"><option value="">Sin sede</option>'+locs.map(l=>'<option value="'+escHtml(l.id)+'">'+escHtml(l.nombre)+'</option>').join('')+'</select></div>'+'<div class="fg"><label>Área</label><select id="amArea">'+areaOptsForSede('')+'</select></div></div>'+'<p style="font-size:12px;color:var(--t3);margin-top:8px">Se cerrará la asignación activa actual de cada equipo (si tiene) y, si se elige una sede, se abrirá una nueva conservando la persona/cargo asignados.</p>','<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button><button class="btn btn-primary" onclick="confirmarMoverSedeAreaMasivo()">Aplicar</button>');} function confirmarMoverSedeAreaMasivo(){const nuevaSede=$('amSede')?.value||'';const nuevaArea=$('amArea')?.value||'';let movidos=0,sinCambio=0;[..._eqSel].forEach(id=>{const e=DB.equipos.find(x=>x.id===id);if(!e)return;const sedeAntes=e.local_id||'';const areaAntes=e.area||'';if(sedeAntes===nuevaSede&&areaAntes===nuevaArea){sinCambio++;return;}const asigActual=getAsigActiva(id);if(asigActual){asigActual.estado='Devuelta';asigActual.fecha_dev=new Date().toISOString().slice(0,10);if(cloudMode)cloudWrite('asignacion_edit',{asignacion:asigActual});}let destino='sin ubicación';let sedeNombre='';if(nuevaSede){const nomPersona=asigActual?.persona||'';sedeNombre=getSede(nuevaSede)?.nombre||'';const nuevaAsig={id:uid('A'),eq_id:id,co:DB.co,sede_id:nuevaSede,ubicacion:nuevaArea,persona:nomPersona,persona_id:asigActual?.persona_id||null,cargo:asigActual?.cargo||'',fecha:new Date().toISOString().slice(0,10),fecha_dev:null,estado:'Activa',obs:''};DB.asignaciones.push(nuevaAsig);if(cloudMode)cloudWrite('asignacion_add',{asignacion:nuevaAsig});destino=nomPersona||nuevaArea||'ubicación';}e.local_id=nuevaSede||null;e.area=nuevaArea;if(typeof syncEquipo==='function')syncEquipo(e,false);const hMov={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Movido (masivo): '+destino+(sedeNombre?' en '+sedeNombre+(nuevaArea?' / '+nuevaArea:''):''),prox:null};DB.historial.push(hMov);if(typeof syncHistorial==='function')syncHistorial(hMov);const asigActivaFinal=!!nuevaSede;if(asigActivaFinal&&e.estado==='Disponible'){const estPrev=e.estado;e.estado='En uso';if(typeof syncEquipo==='function')syncEquipo(e,false);const hc={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado corregido: un equipo asignado no puede estar Disponible ('+estPrev+' → En uso)',prox:null};DB.historial.push(hc);if(typeof syncHistorial==='function')syncHistorial(hc);}if(!asigActivaFinal&&(e.estado==='En uso'||e.estado==='Asignado')){const estPrev2=e.estado;e.estado='Disponible';if(typeof syncEquipo==='function')syncEquipo(e,false);const hc2={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado corregido: sin asignación activa ('+estPrev2+' → Disponible)',prox:null};DB.historial.push(hc2);if(typeof syncHistorial==='function')syncHistorial(hc2);}movidos++;});addLog('Mover sede/área masivo','equipos',movidos+' equipos movidos'+(sinCambio?', '+sinCambio+' sin cambios':''));closeMo();_eqSel.clear();toast(movidos+' equipo'+(movidos!==1?'s':'')+' movido'+(movidos!==1?'s':'')+(sinCambio?' ('+sinCambio+' ya estaban ahí)':''));go('equipos');} function imprimirFichaEquipo(ids) {
+function abrirAccionesMasivas(){if(_eqSel.size===0)return;openMo('Acciones masivas ('+_eqSel.size+' equipos)','<div style="display:flex;flex-direction:column;gap:8px">'+'<button class="btn btn-secondary" style="justify-content:flex-start" onclick="abrirCambioEstadoMasivo()">&#128257; Cambiar estado</button>'+'<button class="btn btn-secondary" style="justify-content:flex-start" onclick="abrirMoverSedeAreaMasivo()">&#128205; Mover a local / área</button>'+'</div>','<button class="btn btn-secondary" onclick="closeMo()">Cerrar</button>');} function abrirCambioEstadoMasivo(){const n=_eqSel.size;openMo('Cambiar estado ('+n+' equipos)','<div class="fg"><label>Nuevo estado</label><select id="amEstado">'+ESTADOS_EQUIPO.filter(s=>s!=='Dado de baja'&&s!=='De baja').map(s=>'<option value="'+escHtml(s)+'">'+escHtml(s)+'</option>').join('')+'</select></div>'+'<p style="font-size:12px;color:var(--t3);margin-top:8px">Para dar de baja usa el botón de baja de cada equipo (pide motivo y quién autoriza). Los equipos con asignación activa no se pueden marcar como "Disponible"; se omitirán automáticamente.</p>','<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button><button class="btn btn-primary" onclick="confirmarCambioEstadoMasivo()">Aplicar</button>');} function confirmarCambioEstadoMasivo(){const nuevoEstado=$('amEstado')?.value;if(!nuevoEstado)return;let ok=0,omitidos=0;[..._eqSel].forEach(id=>{const e=DB.equipos.find(x=>x.id===id);if(!e)return;if(nuevoEstado==='Disponible'&&getAsigActiva(id)){omitidos++;return;}if(esDeBaja(e)||nuevoEstado==='Dado de baja'||nuevoEstado==='De baja'){omitidos++;return;}const estadoAntes=e.estado;if(estadoAntes===nuevoEstado)return;e.estado=nuevoEstado;if(typeof syncEquipo==='function')syncEquipo(e,false);const h={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado: '+estadoAntes+' → '+nuevoEstado+' (masivo)',prox:null};DB.historial.push(h);if(typeof syncHistorial==='function')syncHistorial(h);ok++;});addLog('Cambio de estado masivo','equipos',ok+' equipos a "'+nuevoEstado+'"'+(omitidos?', '+omitidos+' omitidos (asignados)':''));closeMo();_eqSel.clear();toast(ok+' equipo'+(ok!==1?'s':'')+' actualizado'+(ok!==1?'s':'')+(omitidos?', '+omitidos+' omitido'+(omitidos!==1?'s':'')+' por tener asignación activa':''));go('equipos');} function abrirMoverSedeAreaMasivo(){const n=_eqSel.size;const locs=coLocales();openMo('Mover a local / área ('+n+' equipos)','<div class="fgrid f2"><div class="fg"><label>Local</label><select id="amSede" onchange="$(\'amArea\').innerHTML=areaOptsForSede(this.value)"><option value="">Sin local</option>'+locs.map(l=>'<option value="'+escHtml(l.id)+'">'+escHtml(l.nombre)+'</option>').join('')+'</select></div>'+'<div class="fg"><label>Área</label><select id="amArea">'+areaOptsForSede('')+'</select></div></div>'+'<p style="font-size:12px;color:var(--t3);margin-top:8px">Se cerrará la asignación activa actual de cada equipo (si tiene) y, si se elige un local, se abrirá una nueva conservando la persona/cargo asignados.</p>','<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button><button class="btn btn-primary" onclick="confirmarMoverSedeAreaMasivo()">Aplicar</button>');} function confirmarMoverSedeAreaMasivo(){const nuevaSede=$('amSede')?.value||'';const nuevaArea=$('amArea')?.value||'';let movidos=0,sinCambio=0;[..._eqSel].forEach(id=>{const e=DB.equipos.find(x=>x.id===id);if(!e)return;const sedeAntes=e.local_id||'';const areaAntes=e.area||'';if(sedeAntes===nuevaSede&&areaAntes===nuevaArea){sinCambio++;return;}const asigActual=getAsigActiva(id);if(asigActual){asigActual.estado='Devuelta';asigActual.fecha_dev=new Date().toISOString().slice(0,10);if(cloudMode)cloudWrite('asignacion_edit',{asignacion:asigActual});}let destino='sin ubicación';let sedeNombre='';if(nuevaSede){const nomPersona=asigActual?.persona||'';sedeNombre=getSede(nuevaSede)?.nombre||'';const nuevaAsig={id:uid('A'),eq_id:id,co:DB.co,sede_id:nuevaSede,ubicacion:nuevaArea,persona:nomPersona,persona_id:asigActual?.persona_id||null,cargo:asigActual?.cargo||'',fecha:new Date().toISOString().slice(0,10),fecha_dev:null,estado:'Activa',obs:''};DB.asignaciones.push(nuevaAsig);if(cloudMode)cloudWrite('asignacion_add',{asignacion:nuevaAsig});destino=nomPersona||nuevaArea||'ubicación';}e.local_id=nuevaSede||null;e.area=nuevaArea;if(typeof syncEquipo==='function')syncEquipo(e,false);const hMov={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Movido (masivo): '+destino+(sedeNombre?' en '+sedeNombre+(nuevaArea?' / '+nuevaArea:''):''),prox:null};DB.historial.push(hMov);if(typeof syncHistorial==='function')syncHistorial(hMov);const asigActivaFinal=!!nuevaSede;if(asigActivaFinal&&e.estado==='Disponible'){const estPrev=e.estado;e.estado='En uso';if(typeof syncEquipo==='function')syncEquipo(e,false);const hc={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado corregido: un equipo asignado no puede estar Disponible ('+estPrev+' → En uso)',prox:null};DB.historial.push(hc);if(typeof syncHistorial==='function')syncHistorial(hc);}if(!asigActivaFinal&&(e.estado==='En uso'||e.estado==='Asignado')){const estPrev2=e.estado;e.estado='Disponible';if(typeof syncEquipo==='function')syncEquipo(e,false);const hc2={id:uid('H'),eq_id:id,co:DB.co,tipo:'Cambio de Estado',fecha:new Date().toISOString().slice(0,10),tecnico:(currentUser?.nombre||'—'),costo:0,desc:'Estado corregido: sin asignación activa ('+estPrev2+' → Disponible)',prox:null};DB.historial.push(hc2);if(typeof syncHistorial==='function')syncHistorial(hc2);}movidos++;});addLog('Mover local/área masivo','equipos',movidos+' equipos movidos'+(sinCambio?', '+sinCambio+' sin cambios':''));closeMo();_eqSel.clear();toast(movidos+' equipo'+(movidos!==1?'s':'')+' movido'+(movidos!==1?'s':'')+(sinCambio?' ('+sinCambio+' ya estaban ahí)':''));go('equipos');} function imprimirFichaEquipo(ids) {
   if (!ids || !ids.length) return;
   const allSedes = Object.values(DB.companies).flatMap(e=>e.sedes||[]);
 
@@ -7962,7 +7715,7 @@ function abrirAccionesMasivas(){if(_eqSel.size===0)return;openMo('Acciones masiv
     html += '<table style="width:100%;border-collapse:collapse">';
     html += row('Tipo', eq.tipo);
     html += row('Serie', eq.serie);
-    html += row('Sede', sede?.nombre);
+    html += row('Local', sede?.nombre);
     html += row('Área', eq.area);
     html += row('Compra', eq.compra_id);
     html += '</table>';
@@ -8218,7 +7971,7 @@ function mostrarFichaPublicaQR(eqId) {
   const asigActual = asigActiva
     ? dato('Persona',        escHtml(asigActiva.persona || '—')) +
       dato('Cargo',           escHtml(asigActiva.cargo   || '—')) +
-      dato('Sede',            escHtml(sede?.nombre       || '—')) +
+      dato('Local',            escHtml(sede?.nombre       || '—')) +
       dato('Área / Ubicación',escHtml(eq.area            || '—')) +
       dato('Fecha asignación',fDate(asigActiva.fecha))
     : '<div style="font-size:12.5px;color:var(--t3);font-style:italic">Sin asignación activa. Equipo disponible o pendiente de asignar.</div>';
@@ -8351,8 +8104,8 @@ function abrirFichaEquipo(eqId, usuario) {
   let tabAsig =
     section('UBICACION DEL EQUIPO') +
     '<div class="fgrid f2" style="gap:10px">'+
-      '<div class="fg"><label>Sede</label><select id="eeSede" onchange="onSedeEditEq(this.value)">'+
-        '<option value="">-- Sin sede asignada --</option>'+
+      '<div class="fg"><label>Local</label><select id="eeSede" onchange="onSedeEditEq(this.value)">'+
+        '<option value="">-- Sin local asignado --</option>'+
         ((co()?.sedes)||[]).map(s => '<option value="'+escHtml(s.id)+'"'+(eq.local_id===s.id?' selected':'')+'>'+escHtml(s.nombre)+'</option>').join('')+
       '</select></div>'+
       '<div class="fg"><label>Area</label>'+
@@ -8376,7 +8129,7 @@ function abrirFichaEquipo(eqId, usuario) {
     if (asigAct.persona)   tabAsig += dr('Persona', asigAct.persona);
     if (asigAct.cargo)     tabAsig += dr('Cargo', asigAct.cargo);
     if (asigAct.ubicacion) tabAsig += dr('Ubicación', asigAct.ubicacion);
-    if (loc)               tabAsig += dr('Sede', loc.nombre);
+    if (loc)               tabAsig += dr('Local', loc.nombre);
     tabAsig += dr('Desde', fDate(asigAct.fecha));
     if (asigAct.obs) tabAsig += '<div style="font-size:12px;color:var(--t2);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">'+asigAct.obs+'</div>';
     tabAsig += '</div>';
@@ -8407,7 +8160,7 @@ function abrirFichaEquipo(eqId, usuario) {
            '<div class="fg"><label>N Documento</label><input type="text" id="ecNDoc" value="'+escHtml(comp?.num_doc||'')+'"></div>'+
                                '<div class="fg"><label>Fecha</label><input type="date" id="ecFecha" value="'+(comp?.fecha||'')+'"></div>'+
            '<div class="fg"><label>Monto (CLP)</label><input type="number" id="ecMonto" value="'+(comp?.monto||0)+'"></div>'+
-           '<div class="fg"><label>Sede</label><select id="ecLocal" onchange="actualizarAreaEditCompra()"><option value="">Sin sede</option>'+
+           '<div class="fg"><label>Local</label><select id="ecLocal" onchange="actualizarAreaEditCompra()"><option value="">Sin local</option>'+
              coLocales().map(l=>'<option value="'+escHtml(l.id)+'"'+(comp?.local_id===l.id?' selected':'')+'>'+escHtml(l.nombre)+'</option>').join('')+
              '</select></div>'+
            '<div class="fg"><label>Area / Oficina</label><select id="ecArea">'+areaOptsForSede(comp?.local_id||'', comp?.area||'')+'</select></div>'+
@@ -8580,7 +8333,7 @@ async function mostrarFichaPublicaEquipo(eqId, co) {
             const datosEquipo = dato('Codigo', '<span style="color:var(--accent);font-weight:600">'+esc(eq.id)+'</span>') + dato('Tipo', esc(eq.tipo)) + dato('Marca', esc(eq.marca)) + dato('Modelo', esc(eq.modelo)) + dato('N Serie', esc(eq.serie)) + dato('Estado', esc(eq.estado)) + (eq.garantia ? dato('Garantia hasta', new Date(eq.garantia).toLocaleDateString('es-CL')) : '');
        const datosCompra = compra ? (dato('Proveedor', esc(compra.proveedor)) + dato('Fecha de compra', compra.fecha ? new Date(compra.fecha).toLocaleDateString('es-CL') : '') + (compra.descripcion ? dato('Descripcion', esc(compra.descripcion)) : '') + (compra.adjunto ? '<button class="btn btn-secondary btn-sm" style="margin-top:6px" onclick="descargarAdjuntoCompra(\''+esc(eq.compra_id)+'\')">&#128196; Ver documento de compra</button>' : '')) : '<div style="font-size:12px;color:var(--t3)">Sin datos de compra registrados.</div>';
        const datosAsignacion = asig ? (dato('Persona', esc(asig.persona)) + dato('Cargo', esc(asig.cargo)) + (asig.ubicacion ? dato('Ubicacion', esc(asig.ubicacion)) : '') + (asig.fecha ? dato('Desde', new Date(asig.fecha).toLocaleDateString('es-CL')) : '')) : '<div style="font-size:12px;color:var(--t3)">Sin asignacion activa.</div>';
-            const datosUbicacion = dato('Sede', sede ? esc(sede.nombre) : '') + dato('Area', esc(eq.area));
+            const datosUbicacion = dato('Local', sede ? esc(sede.nombre) : '') + dato('Area', esc(eq.area));
             const histHtml = (hist && hist.length) ? hist.map(function(h){
                    return '<div style="background:var(--s2);border-radius:var(--r,8px);padding:10px;margin-bottom:8px">'+
            '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t3);margin-bottom:4px"><span>'+esc(h.tipo)+'</span><span>'+(h.fecha ? new Date(h.fecha).toLocaleDateString('es-CL') : '')+'</span></div>'+
@@ -8626,9 +8379,7 @@ async function mostrarFichaPublicaEquipo(eqId, co) {
 
          cont.innerHTML =
            '<div style="text-align:center;margin-bottom:24px">'+
-             (empresaLogo
-               ? '<img src="'+escHtml(empresaLogo)+'" style="max-height:56px;max-width:180px;object-fit:contain">'
-               : '<div style="font-size:32px">🖥️</div>')+
+             '<div style="display:inline-block;background:#fff;border-radius:12px;padding:10px 16px"><img src="logo.png" alt="Buffet Express" style="display:block;width:220px;max-width:70vw;height:auto"></div>'+
            '<h2 style="margin:8px 0 2px;color:var(--t1)">'+escHtml(empresaNombre)+'</h2>'+
                '<div style="color:var(--t2);font-size:13px">Portal de soporte</div>'+
                '</div>'+
@@ -8948,7 +8699,6 @@ const _TABLA = {
   solicitud:{t:'solicitudes_soporte',k:'solicitud'}, sesion_inv:{t:'sesiones_inventario',k:'sesion'},
   accesorio:{t:'accesorios',k:'accesorio'}, persona:{t:'personas',k:'persona'},
   usuario:{t:'usuarios',k:'usuario'},     empresa:{t:'empresas',k:'empresa'},
-     tinta_recarga:{t:'tinta_recargas',k:'tinta_recarga'},
   accion:{t:'acciones_correctivas',k:'accion'},
 };
 // Columnas válidas por tabla (espejo del schema). Filtra props que no son
@@ -8956,7 +8706,7 @@ const _TABLA = {
 const _COLS = {
        		empresas:['id','name','razon_social','rut','prefix','counter','counterCompra','counterCompraAnio','giro','contacto','email','tel','dir','sedes','logo','url_base','sla_umbrales','sla_config'],
     equipos:['id','co','local_id','area','compra_id','tipo','marca','modelo','serie','estado','caracteristicas','specs','campos','software','comentarios','garantia','gar_meses','fecha_recepcion','baja_id','baja_fecha','baja_motivo'],
-  compras:['id','co','local_id','proveedor','rut_prov','tipo_doc','num_doc','fecha','financiador','quien_pago','forma_pago','monto','estado_pago','metodo_pago','fecha_pago','cobrado_cliente','descripcion','area','equipos_ids','adjunto','adjunto_nombre','tinta_color','tinta_ml'],
+  compras:['id','co','local_id','proveedor','rut_prov','tipo_doc','num_doc','fecha','financiador','quien_pago','forma_pago','monto','estado_pago','metodo_pago','fecha_pago','cobrado_cliente','descripcion','area','equipos_ids','adjunto','adjunto_nombre'],
   historial:['id','eq_id','co','local_id','tipo','fecha','tecnico','costo','desc','prox'],
   asignaciones:['id','eq_id','co','sede_id','ubicacion','persona','persona_id','cargo','fecha','fecha_dev','estado','obs','firma'],
   licencias:['id','co','soft','tipo','prov','n','costo','vence','auto','eqs'],
@@ -8969,13 +8719,12 @@ const _COLS = {
   sesiones_inventario:['id','co','fecha','estado','sede_filtro','area_filtro','total','eq_scope','encontrados','discrepancias','no_encontrados','iniciado_en','cerrado_en'],
   accesorios:['id','eq_padre','co','tipo','marca','modelo','serie','estado','notas','creado'],
   usuarios:['id','co','nombre','email','rol','activo'],
-          tinta_recargas:['id','co','eq_id','fecha','negro','cian','magenta','amarillo','cont_bn','cont_color','cont_total','notas'],
 };
 function _pick(tabla, row){
   const cols = _COLS[tabla]; if(!cols || !row) return row||{};
   const out = {}; cols.forEach(c=>{ if(row[c] !== undefined) out[c] = row[c]; }); return out;
        }
-function _b64ToBytes(b64){ const bin=atob(b64); const a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }async function _supaResetTotal(){const myEmail=(currentUser?.email||'').toLowerCase();if(!myEmail) return { ok:false, error:'Sin sesión' };const { error } = await sb.rpc('reset_total');if(error) return { ok:false, error:error.message };return { ok:true };}function resetDatosPruebaV2(){if(!_esTitularOSuper()){ toast('Solo un titular o super admin puede borrar la información','err'); return; }const _msgReset = cloudMode ? 'Esta acción <b style="color:var(--red)">borra TODO</b> de TODAS las empresas: la empresa, equipos con sus fichas, compras y rendiciones, asignaciones, personas, licencias, tareas, mantenciones, control de tinta, tickets de soporte, historial, inventarios, contadores y logs. También borra todos los usuarios, excepto el tuyo (super admin), para que no pierdas el acceso.' : 'Esta acción <b style="color:var(--red)">vacía por completo</b> la base de datos: equipos, compras, asignaciones, personas, licencias, tareas, tickets de soporte, historial, inventarios y logs. Los contadores vuelven a cero.';openMo('⚠️ Borrar toda la información','<div style="font-size:13px;line-height:1.6;color:var(--t2)">'+'<p style="margin:0 0 10px">'+_msgReset+'</p>'+'<p style="margin:0 0 14px"><b style="color:var(--red)">No se puede deshacer.</b> Si quieres conservar una copia, cancela y usa primero <b>&#128190; Respaldar</b>.</p>'+'<label style="display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px">Para confirmar, escribe <b>BORRAR</b>:</label>'+'<input id="resetConfirmInput" type="text" autocomplete="off" oninput="_resetChkInput()" onkeydown="if(event.key===\'Enter\'&&this.value.trim().toUpperCase()===\'BORRAR\')_ejecutarResetTotal()" placeholder="BORRAR" style="width:100%;padding:10px;font-size:14px;border:1px solid var(--border);border-radius:var(--r);background:var(--s2);color:var(--text);text-transform:uppercase">'+'</div>','<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button>'+'<button id="resetConfirmBtn" class="btn btn-danger" disabled onclick="_ejecutarResetTotal()" style="opacity:.5;pointer-events:none">&#128465; Borrar todo</button>','sm');setTimeout(()=>{ const i=$('resetConfirmInput'); if(i) i.focus(); }, 60);}async function _ejecutarResetTotalV2(){if(!_esTitularOSuper()){ toast('Solo un titular o super admin puede borrar la información','err'); return; }const i=$('resetConfirmInput');if(!i || i.value.trim().toUpperCase()!=='BORRAR'){ toast('Escribe BORRAR para confirmar','err'); return; }if(cloudMode){const btn=$('resetConfirmBtn'); if(btn){ btn.disabled=true; btn.textContent='Borrando...'; }try{const res = await apiFetch('reset_total', {});if(!res.ok){ toast('Error: '+(res.error||'No se pudo borrar'),'err'); return; }closeMo();toast('Datos borrados - app en blanco OK');setTimeout(()=> location.reload(), 800);}catch(err){ toast('Error: '+err.message,'err'); }return;}DB.equipos=[]; DB.compras=[]; DB.historial=[]; DB.asignaciones=[];DB.licencias=[]; DB.tareas=[]; DB.usuarios=[]; DB.bajas=[];DB.programas_mant=[]; DB.solicitudes_soporte=[]; DB.sesiones_inventario=[];DB.accesorios=[]; DB.personas=[]; DB.log=[];Object.values(DB.companies).forEach(e=>{ e.counter=0; });closeMo();toast('Datos borrados - app en blanco OK');go('dashboard');}
+function _b64ToBytes(b64){ const bin=atob(b64); const a=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return a; }async function _supaResetTotal(){const myEmail=(currentUser?.email||'').toLowerCase();if(!myEmail) return { ok:false, error:'Sin sesión' };const { error } = await sb.rpc('reset_total');if(error) return { ok:false, error:error.message };return { ok:true };}function resetDatosPruebaV2(){if(!_esTitularOSuper()){ toast('Solo un titular o super admin puede borrar la información','err'); return; }const _msgReset = cloudMode ? 'Esta acción <b style="color:var(--red)">borra TODO</b> de TODAS las empresas: la empresa, equipos con sus fichas, compras y rendiciones, asignaciones, personas, licencias, tareas, mantenciones, tickets de soporte, historial, inventarios, contadores y logs. También borra todos los usuarios, excepto el tuyo (super admin), para que no pierdas el acceso.' : 'Esta acción <b style="color:var(--red)">vacía por completo</b> la base de datos: equipos, compras, asignaciones, personas, licencias, tareas, tickets de soporte, historial, inventarios y logs. Los contadores vuelven a cero.';openMo('⚠️ Borrar toda la información','<div style="font-size:13px;line-height:1.6;color:var(--t2)">'+'<p style="margin:0 0 10px">'+_msgReset+'</p>'+'<p style="margin:0 0 14px"><b style="color:var(--red)">No se puede deshacer.</b> Si quieres conservar una copia, cancela y usa primero <b>&#128190; Respaldar</b>.</p>'+'<label style="display:block;font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px">Para confirmar, escribe <b>BORRAR</b>:</label>'+'<input id="resetConfirmInput" type="text" autocomplete="off" oninput="_resetChkInput()" onkeydown="if(event.key===\'Enter\'&&this.value.trim().toUpperCase()===\'BORRAR\')_ejecutarResetTotal()" placeholder="BORRAR" style="width:100%;padding:10px;font-size:14px;border:1px solid var(--border);border-radius:var(--r);background:var(--s2);color:var(--text);text-transform:uppercase">'+'</div>','<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button>'+'<button id="resetConfirmBtn" class="btn btn-danger" disabled onclick="_ejecutarResetTotal()" style="opacity:.5;pointer-events:none">&#128465; Borrar todo</button>','sm');setTimeout(()=>{ const i=$('resetConfirmInput'); if(i) i.focus(); }, 60);}async function _ejecutarResetTotalV2(){if(!_esTitularOSuper()){ toast('Solo un titular o super admin puede borrar la información','err'); return; }const i=$('resetConfirmInput');if(!i || i.value.trim().toUpperCase()!=='BORRAR'){ toast('Escribe BORRAR para confirmar','err'); return; }if(cloudMode){const btn=$('resetConfirmBtn'); if(btn){ btn.disabled=true; btn.textContent='Borrando...'; }try{const res = await apiFetch('reset_total', {});if(!res.ok){ toast('Error: '+(res.error||'No se pudo borrar'),'err'); return; }closeMo();toast('Datos borrados - app en blanco OK');setTimeout(()=> location.reload(), 800);}catch(err){ toast('Error: '+err.message,'err'); }return;}DB.equipos=[]; DB.compras=[]; DB.historial=[]; DB.asignaciones=[];DB.licencias=[]; DB.tareas=[]; DB.usuarios=[]; DB.bajas=[];DB.programas_mant=[]; DB.solicitudes_soporte=[]; DB.sesiones_inventario=[];DB.accesorios=[]; DB.personas=[]; DB.log=[];Object.values(DB.companies).forEach(e=>{ e.counter=0; });closeMo();toast('Datos borrados - app en blanco OK');go('dashboard');}
 
 async function apiFetchWithToken(_token, action, body={}) {
   if(!sb) return { ok:false, error:'Supabase no configurado (falta pegar las llaves)' };
@@ -9025,7 +8774,7 @@ async function apiFetchWithToken(_token, action, body={}) {
 // ── Lectura masiva (equivale a 'load') ──
 async function _supaLoad(){
   const tablas = ['empresas','equipos','compras','historial','asignaciones','licencias',
-        'tareas','usuarios','bajas','programas_mant','solicitudes_soporte','sesiones_inventario','accesorios','personas','tinta_recargas','acciones_correctivas'];
+        'tareas','usuarios','bajas','programas_mant','solicitudes_soporte','sesiones_inventario','accesorios','personas','acciones_correctivas'];
   // Paginado: Supabase entrega como máximo 1000 filas por consulta; sin esto
   // las tablas grandes (historial, equipos) quedaban truncadas sin aviso.
   const _selAll = async (t) => {
@@ -9058,7 +8807,7 @@ async function _supaLoad(){
     licencias:byT.licencias, tareas:byT.tareas, usuarios:byT.usuarios, bajas:byT.bajas,
     programas_mant:byT.programas_mant, solicitudes_soporte:byT.solicitudes_soporte,
     sesiones_inventario:byT.sesiones_inventario, accesorios:byT.accesorios, personas:byT.personas, log:logRows,
-            tinta_recargas:byT.tinta_recargas, acciones_correctivas:byT.acciones_correctivas,
+            acciones_correctivas:byT.acciones_correctivas,
   };
 }
 
@@ -9428,7 +9177,6 @@ if(!currentUser?.token) return;
     DB.personas            = res.personas            || [];
     DB.acciones_correctivas = res.acciones_correctivas || [];
     DB.log                 = res.log                  || [];
-                 DB.tinta_recargas = res.tinta_recargas || [];
 
     // Empresa activa: la del usuario (o la primera visible para el superadmin).
     if (res.user) currentUser = { ...currentUser, ...res.user };
@@ -9452,7 +9200,7 @@ if(!currentUser?.token) return;
     if (cloudMode) {
       DB.companies={}; DB.equipos=[]; DB.compras=[]; DB.historial=[]; DB.asignaciones=[];
       DB.licencias=[]; DB.tareas=[]; DB.usuarios=[]; DB.bajas=[]; DB.programas_mant=[];
-      DB.solicitudes_soporte=[]; DB.sesiones_inventario=[]; DB.accesorios=[]; DB.personas=[]; DB.log=[]; DB.tinta_recargas=[]; DB.acciones_correctivas=[];
+      DB.solicitudes_soporte=[]; DB.sesiones_inventario=[]; DB.accesorios=[]; DB.personas=[]; DB.log=[]; DB.acciones_correctivas=[];
       aplicarAlcanceEmpresa();
     }
     toast('Error cargando datos: ' + e.message, 'err');
@@ -10064,7 +9812,7 @@ function renderEmpresas() {
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">'+
           '<div style="text-align:center;background:var(--s2);border-radius:var(--r);padding:8px 4px">'+
             '<div style="font-size:16px;font-weight:700;color:var(--accent)">'+sedes.length+'</div>'+
-            '<div style="font-size:10px;color:var(--t3)">sede'+(sedes.length!==1?'s':'')+'</div>'+
+            '<div style="font-size:10px;color:var(--t3)">local'+(sedes.length!==1?'es':'')+'</div>'+
           '</div>'+
           '<div style="text-align:center;background:var(--s2);border-radius:var(--r);padding:8px 4px">'+
             '<div style="font-size:16px;font-weight:700;color:var(--accent)">'+totalAreas+'</div>'+
@@ -10139,7 +9887,7 @@ function renderEmpresaDetalle(id) {
 
     // Stats rápidas
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">'+
-      '<div class="stat blue"><div class="sl">Sedes</div><div class="sv">'+sedes.length+'</div></div>'+
+      '<div class="stat blue"><div class="sl">Locales</div><div class="sv">'+sedes.length+'</div></div>'+
       '<div class="stat blue"><div class="sl">Áreas totales</div><div class="sv">'+sedes.reduce((s,sd)=>s+(sd.ubicaciones||[]).length,0)+'</div></div>'+
       '<div class="stat green"><div class="sl">Equipos</div><div class="sv">'+eqTotal+'</div></div>'+
       '<div class="stat green"><div class="sl">Compras</div><div class="sv mono" style="font-size:14px">'+fCLP(montoTotal)+'</div></div>'+
@@ -10147,13 +9895,13 @@ function renderEmpresaDetalle(id) {
 
     // Sedes
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'+
-      '<div style="font-size:13px;font-weight:600">Sedes / Sucursales</div>'+
-      '<button class="btn-ghost btn-sm" onclick="abrirNuevaSede(\''+id+'\')">+ Nueva sede</button>'+
+      '<div style="font-size:13px;font-weight:600">Locales</div>'+
+      '<button class="btn-ghost btn-sm" onclick="abrirNuevaSede(\''+id+'\')">+ Nuevo local</button>'+
     '</div>'+
 
     (sedes.length===0?
-      '<div class="empty-state"><div class="ei">&#127970;</div>Sin sedes registradas<br>'+
-      '<button class="btn-primary btn-sm" style="margin-top:10px" onclick="abrirNuevaSede(\''+id+'\')">+ Agregar primera sede</button></div>'
+      '<div class="empty-state"><div class="ei">&#127970;</div>Sin locales registrados<br>'+
+      '<button class="btn-primary btn-sm" style="margin-top:10px" onclick="abrirNuevaSede(\''+id+'\')">+ Agregar primer local</button></div>'
       :
       sedes.map((sede,si)=>{
         const areas = sede.ubicaciones || [];
@@ -10169,8 +9917,10 @@ function renderEmpresaDetalle(id) {
             '</div>'+
             '<span class="badge bb" style="font-size:10.5px">'+areas.length+' área'+(areas.length!==1?'s':'')+'</span>'+
             '<span class="badge bg" style="font-size:10.5px">'+eqSede+' equipo'+(eqSede!==1?'s':'')+'</span>'+
-            '<button class="btn-ghost btn-xs" onclick="event.stopPropagation();editarSede(\''+id+'\',\''+sede.id+'\')" title="Editar sede">&#9998;</button>'+
-            '<button class="btn-ghost btn-xs" onclick="event.stopPropagation();eliminarSede(\''+id+'\',\''+sede.id+'\')" title="Eliminar sede">&#128465;</button>'+
+            '<button class="btn-ghost btn-xs" '+(si===0?'disabled style="opacity:.3"':'')+' onclick="event.stopPropagation();moverSede(\''+id+'\',\''+sede.id+'\',-1)" title="Subir local">&#9650;</button>'+
+            '<button class="btn-ghost btn-xs" '+(si===sedes.length-1?'disabled style="opacity:.3"':'')+' onclick="event.stopPropagation();moverSede(\''+id+'\',\''+sede.id+'\',1)" title="Bajar local">&#9660;</button>'+
+            '<button class="btn-ghost btn-xs" onclick="event.stopPropagation();editarSede(\''+id+'\',\''+sede.id+'\')" title="Editar local">&#9998;</button>'+
+            '<button class="btn-ghost btn-xs" onclick="event.stopPropagation();eliminarSede(\''+id+'\',\''+sede.id+'\')" title="Eliminar local">&#128465;</button>'+
           '</div>'+
           // Áreas (colapsable)
           (isOpen?
@@ -10236,7 +9986,7 @@ function renderEmpresaDetalle(id) {
       '<div class="dr"><span class="dl">Equipos totales</span><span class="dv">'+eqTotal+'</span></div>'+
       '<div class="dr"><span class="dl">Compras registradas</span><span class="dv">'+cpTotal+'</span></div>'+
       '<div class="dr"><span class="dl">Monto total compras</span><span class="dv mono accent">'+fCLP(montoTotal)+'</span></div>'+
-      '<div class="dr"><span class="dl">Sedes</span><span class="dv">'+sedes.length+'</span></div>'+
+      '<div class="dr"><span class="dl">Locales</span><span class="dv">'+sedes.length+'</span></div>'+
       (id!==DB.co?
         '<button class="btn-primary btn-sm" style="width:100%;margin-top:10px" onclick="cambiarEmpresaActiva(\''+id+'\')">Activar esta empresa</button>'
         :'<div style="text-align:center;margin-top:10px"><span class="badge bb">&#10003; Empresa activa</span></div>')+
@@ -10387,25 +10137,25 @@ function _confirmarEliminarEmpresa_viejo(id) {
 
 // ── CRUD SEDE ──────────────────────────────────────────────
 function abrirNuevaSede(coId) {
-  openMo('Nueva sede',
+  openMo('Nuevo local',
     '<div class="fgrid f2">'+
-      '<div class="fg" style="grid-column:1/-1"><label>Nombre de la sede</label><input type="text" id="nsNombre" placeholder="Sede Providencia, Sucursal Norte..."></div>'+
+      '<div class="fg" style="grid-column:1/-1"><label>Nombre del local</label><input type="text" id="nsNombre" placeholder="Local Providencia, Local Norte..."></div>'+
       '<div class="fg" style="grid-column:1/-1"><label>Dirección</label><input type="text" id="nsDir" placeholder="Av. Providencia 1234, Providencia"></div>'+
-      '<div class="fg"><label>Contacto local</label><input type="text" id="nsContacto" placeholder="Nombre encargado de sede"></div>'+
+      '<div class="fg"><label>Contacto local</label><input type="text" id="nsContacto" placeholder="Nombre encargado del local"></div>'+
       '<div class="fg"><label>Teléfono</label><input type="text" id="nsTel" placeholder="+56 2 2xxx xxxx"></div>'+
     '</div>'+
     '<div style="margin-top:12px;padding:10px;background:var(--s2);border-radius:var(--r);font-size:11.5px;color:var(--t2)">'+
-      '&#128161; Podrás agregar las áreas/oficinas (ej: Oficina 2, RRHH) después de crear la sede.'+
+      '&#128161; Podrás agregar las áreas/oficinas (ej: Oficina 2, RRHH) después de crear el local.'+
     '</div>',
     '<button class="btn-secondary" onclick="closeMo()">Cancelar</button>'+
-    '<button class="btn-primary" onclick="guardarNuevaSede(\''+coId+'\')">Crear sede</button>',
+    '<button class="btn-primary" onclick="guardarNuevaSede(\''+coId+'\')">Crear local</button>',
     'lg'
   );
 }
 
 function guardarNuevaSede(coId) {
   const nombre = $('nsNombre')?.value?.trim();
-  if (!nombre) { toast('Ingresa el nombre de la sede','err'); return; }
+  if (!nombre) { toast('Ingresa el nombre del local','err'); return; }
 
   const emp = DB.companies[coId];
   if (!emp.sedes) emp.sedes = [];
@@ -10422,9 +10172,9 @@ function guardarNuevaSede(coId) {
   });
 
   if (typeof syncEmpresa === 'function') syncEmpresa(emp);
-  addLog('Creó sede','empresas',emp.name+' — '+nombre);
+  addLog('Creó local','empresas',emp.name+' — '+nombre);
   closeMo();
-  toast('Sede "'+nombre+'" creada');
+  toast('Local "'+nombre+'" creado');
   go('empresas');
 }
 
@@ -10432,9 +10182,9 @@ function editarSede(coId, sedeId) {
   const emp = DB.companies[coId];
   const sede = (emp.sedes||[]).find(s=>s.id===sedeId);
   if (!sede) return;
-  openMo('Editar sede — '+sede.nombre,
+  openMo('Editar local — '+sede.nombre,
     '<div class="fgrid f2">'+
-      '<div class="fg" style="grid-column:1/-1"><label>Nombre de la sede</label><input type="text" id="esNombre" value="'+sede.nombre+'"></div>'+
+      '<div class="fg" style="grid-column:1/-1"><label>Nombre del local</label><input type="text" id="esNombre" value="'+sede.nombre+'"></div>'+
       '<div class="fg" style="grid-column:1/-1"><label>Dirección</label><input type="text" id="esDir" value="'+(sede.dir||'')+'"></div>'+
       '<div class="fg"><label>Contacto local</label><input type="text" id="esContacto" value="'+(sede.contacto||'')+'"></div>'+
       '<div class="fg"><label>Teléfono</label><input type="text" id="esTel" value="'+(sede.tel||'')+'"></div>'+
@@ -10454,9 +10204,25 @@ function guardarEditSede(coId, sedeId) {
   sede.contacto = $('esContacto')?.value?.trim()||'';
   sede.tel      = $('esTel')?.value?.trim()||'';
   if (typeof syncEmpresa === 'function') syncEmpresa(emp);
-  addLog('Editó sede','empresas',emp.name+' — '+sede.nombre);
+  addLog('Editó local','empresas',emp.name+' — '+sede.nombre);
   closeMo();
-  toast('Sede actualizada');
+  toast('Local actualizado');
+  go('empresas');
+}
+
+// Cambia el orden de un local dentro de la empresa (delta -1 = subir, 1 = bajar).
+// El orden de emp.sedes es el que usan todas las listas y selectores de locales.
+function moverSede(coId, sedeId, delta) {
+  const emp = DB.companies[coId];
+  if (!emp || !emp.sedes) return;
+  const i = emp.sedes.findIndex(s=>s.id===sedeId);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= emp.sedes.length) return;
+  const arr = emp.sedes.slice();
+  [arr[i], arr[j]] = [arr[j], arr[i]];
+  emp.sedes = arr;
+  if (typeof syncEmpresa === 'function') syncEmpresa(emp);
+  addLog('Cambió orden de locales','empresas',emp.name+' — '+arr[j].nombre);
   go('empresas');
 }
 
@@ -10469,12 +10235,12 @@ function eliminarSede(coId, sedeId) {
     toast('No se puede eliminar: tiene '+eqCount+' equipo'+(eqCount!==1?'s':'')+' asignado'+(eqCount!==1?'s':''),'err');
     return;
   }
-  if (!confirm('¿Eliminar la sede "'+sede.nombre+'"?')) return;
+  if (!confirm('¿Eliminar el local "'+sede.nombre+'"?')) return;
   emp.sedes = emp.sedes.filter(s=>s.id!==sedeId);
   if (_emp.sedeAbierta === sedeId) _emp.sedeAbierta = null;
   if (typeof syncEmpresa === 'function') syncEmpresa(emp);
-  addLog('Eliminó sede','empresas',emp.name+' — '+sede.nombre);
-  toast('Sede eliminada');
+  addLog('Eliminó local','empresas',emp.name+' — '+sede.nombre);
+  toast('Local eliminado');
   go('empresas');
 }
 
@@ -10606,7 +10372,7 @@ function renderMapas() {
   if (_map.view === 'viewer') return renderMapaViewer();
 
   const emps = Object.values(DB.companies);
-  let html = '<div style="margin-bottom:16px;font-size:13px;color:var(--t2)">Selecciona una sede para ver o editar sus mapas por piso</div>';
+  let html = '<div style="margin-bottom:16px;font-size:13px;color:var(--t2)">Selecciona un local para ver o editar sus mapas por piso</div>';
   html += '<div style="display:flex;flex-direction:column;gap:10px">';
 
   emps.forEach(emp => {
@@ -11168,14 +10934,14 @@ function renderMapaViewer() {
       if (sinArea.length > 0) {
         html += '<div style="margin-top:10px;padding:10px;background:var(--s2);border-radius:var(--r);text-align:left">'+
           '<div style="font-size:11.5px;color:var(--text);margin-bottom:6px">'+
-            '<b>'+sinArea.length+' equipo'+(sinArea.length!==1?'s':'')+'</b> en esta sede sin área asignada.'+
+            '<b>'+sinArea.length+' equipo'+(sinArea.length!==1?'s':'')+'</b> en este local sin área asignada.'+
           '</div>'+
           '<button class="btn btn-primary btn-sm" style="width:100%" onclick="asignarEquiposAArea(\''+escQ(_map.areaViendo)+'\')">'+
             '&#8594; Asignar equipos a esta área'+
           '</button>'+
         '</div>';
       } else {
-        html += '<div style="margin-top:8px;font-size:11px">Todos los equipos de la sede ya tienen área asignada.<br>Edita un equipo desde <b>Equipos</b> para moverlo aquí.</div>';
+        html += '<div style="margin-top:8px;font-size:11px">Todos los equipos del local ya tienen área asignada.<br>Edita un equipo desde <b>Equipos</b> para moverlo aquí.</div>';
       }
       html += '</div>';
     } else {
@@ -11207,7 +10973,7 @@ function verAreaEquipos(area) { _map.areaViendo=area; go('mapas'); }
 // los equipos entraron sin área y el usuario ya pintó el mapa.
 function asignarEquiposAArea(area) {
   const eqSede = DB.equipos.filter(e => e.co === _map.coId && e.local_id === _map.sedeId && !e.area);
-  if (!eqSede.length) { toast('No hay equipos sin área en esta sede','err'); return; }
+  if (!eqSede.length) { toast('No hay equipos sin área en este local','err'); return; }
   openMo('Asignar equipos a "'+escHtml(area)+'"',
     '<div style="font-size:12.5px;color:var(--t2);margin-bottom:12px">'+
       'Marca los equipos que están físicamente en el área <b>'+escHtml(area)+'</b>. '+
@@ -11488,7 +11254,7 @@ const allSedesMant = Object.values(DB.companies).flatMap(e=>e.sedes||[]);
     '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
       '<input type="text" class="inp" style="flex:1;min-width:160px" placeholder="Buscar ticket, equipo o tipo…" value="'+escHtml(_mant.q)+'" oninput="_mant.q=this.value;clearTimeout(window._mq);window._mq=setTimeout(()=>go(\'mantenimiento\'),250)">'+
                 '<select class="inp" id="mfSede" onchange="_mant.fSede=this.value;_mant.fArea=\'\';go(\'mantenimiento\')">'+
-                  '<option value="">Todas las sedes</option>'+
+                  '<option value="">Todos los locales</option>'+
                   allSedesMant.map(s=>'<option value="'+escHtml(s.id)+'"'+(_mant.fSede===s.id?' selected':'')+'>'+escHtml(s.nombre)+'</option>').join('')+
                 '</select>'+
                 '<select class="inp" id="mfArea" onchange="_mant.fArea=this.value;go(\'mantenimiento\')">'+
@@ -11664,7 +11430,7 @@ function imprimirAsignacionesPDF() {
   }
   if (!asig.length) { toast('No hay filas para exportar','err'); return; }
   const titulo = 'Asignaciones de Equipos';
-  const cols = ['Equipo','Tipo','Sede / Area','Persona','Cargo','Desde'];
+  const cols = ['Equipo','Tipo','Local / Area','Persona','Cargo','Desde'];
   const filas = asig.map(a=>{
     const eq = getEq(a.eq_id);
     const sede = getLocal(eq?.local_id);
@@ -11724,8 +11490,8 @@ function abrirMantencionMasiva() {
   const hoy = new Date().toISOString().slice(0,10);
   openMo('Programar mantencion masiva',
     '<div class="fgrid f2" style="gap:10px">'+
-      '<div class="fg"><label>Sede</label><select id="mmSede" onchange="_actualizarEquiposMasiva()">'+
-        '<option value="">-- Todas las sedes --</option>'+
+      '<div class="fg"><label>Local</label><select id="mmSede" onchange="_actualizarEquiposMasiva()">'+
+        '<option value="">-- Todos los locales --</option>'+
         allSedes.map(s=>'<option value="'+escHtml(s.id)+'">'+escHtml(s.nombre)+'</option>').join('')+
       '</select></div>'+
       '<div class="fg"><label>Area</label><select id="mmArea" onchange="_actualizarEquiposMasiva()">'+
@@ -13027,6 +12793,7 @@ function renderSoporte() {
   const atrasados = solic.filter(s => s.estado !== 'resuelta' && s.estado !== 'cerrada' && slaNivel(s) === 'crit').length;
 
   return (
+    '<div style="display:flex;justify-content:center;margin-bottom:14px"><div style="background:#fff;border-radius:12px;padding:8px 14px"><img src="logo.png" alt="Buffet Express" style="display:block;width:200px;height:auto"></div></div>'+
     // Header con stats
     '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">'+
       '<div class="stat red"><div class="sl">Pendientes</div><div class="sv">'+pendientes.length+'</div></div>'+
@@ -13595,7 +13362,7 @@ function renderInventarioHome(sesiones, sesionActiva) {
   '<div class="card cp" style="margin-bottom:14px">'+
     '<div class="card-title">&#128203; Nueva sesión de inventario</div>'+
     '<div class="fgrid f2">'+
-      '<div class="fg"><label>Sede (opcional)</label>'+
+      '<div class="fg"><label>Local (opcional)</label>'+
         '<select id="invSede" onchange="actualizarAreasInv()">'+
           '<option value="">Toda la empresa</option>'+
           locs.filter(l=>equiposCo.some(e=>e.local_id===l.id)).map(l=>'<option value="'+escHtml(l.id)+'">'+escHtml(l.nombre)+'</option>').join('')+
@@ -13649,7 +13416,7 @@ function renderInventarioHome(sesiones, sesionActiva) {
     '<div class="card cp">'+
       '<div class="card-title">&#128202; Estado actual</div>'+
       '<div class="dr"><span class="dl">Equipos activos</span><span class="dv">'+equiposCo.length+'</span></div>'+
-      '<div class="dr"><span class="dl">Sin sede asignada</span><span class="dv" style="color:#f59e0b">'+equiposCo.filter(e=>!e.local_id).length+'</span></div>'+
+      '<div class="dr"><span class="dl">Sin local asignado</span><span class="dv" style="color:#f59e0b">'+equiposCo.filter(e=>!e.local_id).length+'</span></div>'+
       '<div class="dr"><span class="dl">Sin área asignada</span><span class="dv" style="color:#f59e0b">'+equiposCo.filter(e=>!e.area).length+'</span></div>'+
       '<div class="dr"><span class="dl">Inventarios realizados</span><span class="dv">'+DB.sesiones_inventario.filter(s=>s.co===DB.co&&s.estado==='cerrada').length+'</span></div>'+
     '</div>'+
@@ -13822,7 +13589,7 @@ function renderInventarioActivo(sesion) {
         _inv.discrepancias.map(d=>
           '<div style="padding:5px 6px;background:var(--s2);border-radius:var(--r)">'+
             '<div class="mono" style="color:var(--accent)">'+d.eq_id+'</div>'+
-            '<div style="color:var(--t2)">Esperado: '+(d.esperado||'Sin sede')+'</div>'+
+            '<div style="color:var(--t2)">Esperado: '+(d.esperado||'Sin local')+'</div>'+
             '<div style="color:#f59e0b">Encontrado en: '+( d.encontrado||'Sin info')+'</div>'+
           '</div>'
         ).join('')+
@@ -14017,7 +13784,7 @@ function verReporteInventario(sesionId) {
           return '<div style="display:flex;gap:8px;padding:5px 8px;background:#ef444411;border-radius:var(--r);border-left:2px solid #ef4444">'+
             '<span class="mono" style="font-size:11.5px;color:var(--accent);min-width:70px">'+id+'</span>'+
             '<span style="font-size:11.5px;flex:1">'+(eq?eq.marca+' '+eq.modelo:'—')+'</span>'+
-            '<span style="font-size:11px;color:var(--t3)">'+(sede?.nombre||'Sin sede')+(eq?.area?' / '+eq.area:'')+'</span>'+
+            '<span style="font-size:11px;color:var(--t3)">'+(sede?.nombre||'Sin local')+(eq?.area?' / '+eq.area:'')+'</span>'+
           '</div>';
         }).join('')+
         '</div>'+
@@ -14067,7 +13834,7 @@ function imprimirReporteInventario(sesionId) {
   <h1>&#128203; Reporte de Inventario Físico</h1>
   <div style="color:#555;margin-bottom:16px">
     ${co().name} · ${fDate(s.fecha)} · ${pct}% verificado
-    ${s.sede_filtro?'· Sede: '+s.sede_filtro:''}${s.area_filtro?'· Área: '+s.area_filtro:''}
+    ${s.sede_filtro?'· Local: '+s.sede_filtro:''}${s.area_filtro?'· Área: '+s.area_filtro:''}
   </div>
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
     <div style="padding:10px;border:1px solid #e5e7eb;border-radius:6px;text-align:center">
@@ -14084,12 +13851,12 @@ function imprimirReporteInventario(sesionId) {
     </div>
   </div>
   ${noEnc.length?`<h2 class="err">Equipos no encontrados</h2>
-  <table><thead><tr><th>ID</th><th>Equipo</th><th>Tipo</th><th>Sede esperada</th><th>Área</th></tr></thead><tbody>
+  <table><thead><tr><th>ID</th><th>Equipo</th><th>Tipo</th><th>Local esperado</th><th>Área</th></tr></thead><tbody>
   ${noEnc.map(id=>{const eq=DB.equipos.find(e=>e.id===id);const sede=locs.find(l=>l.id===eq?.local_id);
-    return `<tr><td class="err">${id}</td><td>${eq?eq.marca+' '+eq.modelo:'—'}</td><td>${eq?.tipo||'—'}</td><td>${sede?.nombre||'Sin sede'}</td><td>${eq?.area||'—'}</td></tr>`;
+    return `<tr><td class="err">${id}</td><td>${eq?eq.marca+' '+eq.modelo:'—'}</td><td>${eq?.tipo||'—'}</td><td>${sede?.nombre||'Sin local'}</td><td>${eq?.area||'—'}</td></tr>`;
   }).join('')}</tbody></table>`:''}
   ${s.discrepancias?.length?`<h2 class="warn">Discrepancias de ubicación</h2>
-  <table><thead><tr><th>ID</th><th>Sede esperada</th><th>Encontrado en</th></tr></thead><tbody>
+  <table><thead><tr><th>ID</th><th>Local esperado</th><th>Encontrado en</th></tr></thead><tbody>
   ${s.discrepancias.map(d=>`<tr><td class="mono">${d.eq_id}</td><td>${d.esperado}</td><td class="warn">${d.encontrado}</td></tr>`).join('')}
   </tbody></table>`:''}
   <div style="margin-top:16px;padding-top:8px;border-top:1px solid #e5e7eb;font-size:9px;color:#999">
@@ -14176,7 +13943,7 @@ function exportarExcel(tipo) {
       const comp = DB.compras.find(c=>c.id===e.compra_id);
       return {
         'ID': e.id, 'Tipo': e.tipo, 'Marca': e.marca, 'Modelo': e.modelo,
-        'N° Serie': e.serie, 'Estado': e.estado, 'Sede': sede?.nombre||'',
+        'N° Serie': e.serie, 'Estado': e.estado, 'Local': sede?.nombre||'',
         'Área': e.area||'', 'Asignado a': asig?.persona||'',
         'Cargo': asig?.cargo||'', 'Garantía': e.garantia||'',
         'Proveedor': comp?.proveedor||'', 'Fecha compra': comp?.fecha||'',
@@ -14194,7 +13961,7 @@ function exportarExcel(tipo) {
         'Tipo Doc': c.tipo_doc, 'N° Doc': c.num_doc, 'Fecha': c.fecha,
         'Monto': c.monto, 'Financiador': c.financiador||c.quien_pago||'',
         'Estado pago': c.estado_pago, 'Método pago': c.metodo_pago||'',
-        'Fecha pago': c.fecha_pago||'', 'Sede': sede?.nombre||'',
+        'Fecha pago': c.fecha_pago||'', 'Local': sede?.nombre||'',
         'Área': c.area||'', 'Descripción': c.descripcion||'',
         'N° Equipos': equiposDeCompra(c.id).length,
       };
@@ -14210,7 +13977,7 @@ function exportarExcel(tipo) {
         'ID Asig': a.id, 'Equipo': a.eq_id,
         'Tipo': eq?.tipo||'', 'Marca/Modelo': eq?(eq.marca+' '+eq.modelo):'',
         'Persona': a.persona||'', 'Cargo': a.cargo||'',
-        'Sede': sede?.nombre||'', 'Área': eq?.area||'',
+        'Local': sede?.nombre||'', 'Área': eq?.area||'',
         'Ubicación': a.ubicacion||'', 'Fecha asig': a.fecha||'',
         'Fecha dev': a.fecha_dev||'', 'Estado': a.estado||'',
         'Observaciones': a.obs||'',
@@ -14225,7 +13992,7 @@ function exportarExcel(tipo) {
       const d = diasGarantia(e);
       return {
         'ID': e.id, 'Marca': e.marca, 'Modelo': e.modelo, 'Tipo': e.tipo,
-        'Sede': sede?.nombre||'', 'Área': e.area||'',
+        'Local': sede?.nombre||'', 'Área': e.area||'',
         'Vencimiento garantía': e.garantia,
         'Días restantes': d!==null?d:'',
         'Estado': d===null?'Sin fecha':d<0?'Vencida':d<=30?'Crítico':d<=90?'Atención':'Vigente',
@@ -14241,7 +14008,7 @@ function exportarExcel(tipo) {
       return {
         'ID': e.id, 'Tipo': e.tipo, 'Marca': e.marca, 'Modelo': e.modelo,
         'Serie': e.serie, 'Estado': e.estado,
-        'Sede': sede?.nombre||'', 'Área': e.area||'',
+        'Local': sede?.nombre||'', 'Área': e.area||'',
         'Valor compra': comp?.monto||0,
         'Fecha compra': comp?.fecha||'',
         'Garantía hasta': e.garantia||'',
@@ -14293,7 +14060,7 @@ function renderReportes() {
     '</div>'+
     '<div style="font-size:13px;color:var(--t2);margin-bottom:16px">Exporta datos de <strong>'+co?.name+'</strong> a formato Excel (.xlsx)</div>'+
     '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:16px">'+
-      reportCard('&#128187;','Inventario de equipos','Todos los equipos con sede, área, asignación y garantía',eqCount,'equipos')+
+      reportCard('&#128187;','Inventario de equipos','Todos los equipos con local, área, asignación y garantía',eqCount,'equipos')+
       reportCard('&#128722;','Registro de compras','Compras con proveedor, documento, monto y estado de pago',cpCount,'compras')+
       reportCard('&#128205;','Asignaciones','Historial completo de asignaciones por equipo y persona',asigCount,'asignaciones')+
       reportCard('&#128274;','Control de garantías','Equipos con garantía, vencimientos y estado',garCount,'garantias')+
@@ -14654,7 +14421,7 @@ function verActaAsignacion(asigId) {
     <tr><td>ID / Código</td><td style="font-family:monospace">${a.eq_id}</td></tr>
     <tr><td>Tipo</td><td>${eq?.tipo||'—'}</td></tr>
     <tr><td>N° Serie</td><td style="font-family:monospace">${eq?.serie||'—'}</td></tr>
-    <tr><td>Sede</td><td>${sede?.nombre||'—'}</td></tr>
+    <tr><td>Local</td><td>${sede?.nombre||'—'}</td></tr>
     <tr><td>Área</td><td>${eq?.area||'—'}</td></tr>
     <tr><td>Asignado a</td><td><strong>${a.persona||'—'}</strong></td></tr>
     <tr><td>Cargo</td><td>${a.cargo||'—'}</td></tr>
@@ -14831,7 +14598,7 @@ function renderImportacion() {
   return (
   '<div style="margin-bottom:14px;font-size:13px;color:var(--t2)">'+
     '<strong>Levantamiento masivo de inventario.</strong> Sube una planilla con los equipos que ya tienes físicamente. '+
-    'Todos se ingresarán como <b>Disponibles</b> y sin asignación — luego los asignas uno a uno a persona/sede.'+
+    'Todos se ingresarán como <b>Disponibles</b> y sin asignación — luego los asignas uno a uno a persona/local.'+
   '</div>'+
 
   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">'+
@@ -14863,7 +14630,7 @@ function renderImportacion() {
       '<div>&bull; <span class="mono">Modelo</span> y <span class="mono">Serie</span></div>'+
       '<div>&bull; <span class="mono">Notas</span> — Observaciones libres</div>'+
       '<div style="margin-top:10px;padding:8px;background:rgba(59,130,246,.08);border-radius:var(--r);font-size:11.5px">'+
-        '&#128161; <b>Tip:</b> No agregues sede ni asignación acá — eso se define uno a uno después, con el flujo de asignación.'+
+        '&#128161; <b>Tip:</b> No agregues local ni asignación acá — eso se define uno a uno después, con el flujo de asignación.'+
       '</div>'+
     '</div>'+
   '</div>'+
@@ -15194,7 +14961,7 @@ function renderDashboardEmpresas() {
 <!-- LOGIN OVERLAY -->
 <div id="login-overlay" style="display:none;position:fixed;inset:0;z-index:9999;
   background:#0f1117;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif">
-      <img src="logo.png" alt="ITControl Pro" style="max-width:200px;max-height:120px;margin-bottom:14px">
+      <div style="background:#fff;border-radius:14px;padding:14px 20px;margin-bottom:18px"><img src="logo.png" alt="Buffet Express" style="display:block;width:260px;max-width:70vw;height:auto"></div>
      
   <div style="font-size:28px;font-weight:700;color:#fff;margin-bottom:6px;font-family:var(--mono)">ITControl Pro</div>
   <div style="font-size:13px;color:var(--t2);margin-bottom:36px">Gestión de activos TI</div>

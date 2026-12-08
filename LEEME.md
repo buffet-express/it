@@ -7,6 +7,7 @@ Contenido:
 - `supabase/01_instalacion.sql` → tablas, permisos (RLS), portal de soporte, ficha QR, adjuntos.
 - `supabase/02_notificaciones.sql` + `supabase/functions/notificar/` → avisos push/correo (opcional).
 - `supabase/03_primer_superadmin.sql` → primer usuario.
+- `supabase/04_endurecimiento.sql` → seguridad (ejecutar después del 03): solo entran correos registrados en Usuarios, protege la clave del portal y las notificaciones.
 - `.github/workflows/deploy.yml` → publica en GitHub Pages y genera `version.json` solo.
 
 > El SQL se reconstruyó desde el código de la app (no desde una base existente) y se probó en un Postgres de simulación. **Pruébalo primero en un proyecto Supabase de prueba** antes de usarlo en el del cliente.
@@ -17,7 +18,7 @@ Contenido:
 1. supabase.com → New project (región cercana). Guarda la contraseña de la BD.
 2. **SQL Editor** → pega y ejecuta `01_instalacion.sql`. Debe terminar en *Success*.
 3. **Settings → API**: copia **Project URL** y la llave **anon public**.
-4. Edita `03_primer_superadmin.sql`: cambia `CAMBIAR@cliente.cl` por el correo exacto del administrador (el de su cuenta Google/Microsoft). Ejecútalo.
+4. Edita `03_primer_superadmin.sql`: cambia `CAMBIAR@cliente.cl` por el correo exacto del administrador (el de su cuenta Google/Microsoft). Ejecútalo. Luego ejecuta `04_endurecimiento.sql`. A partir de ahí, para dar acceso a alguien hay que crearlo primero en el módulo Usuarios.
 
 ## Paso 2 — Login (Authentication)
 1. **Authentication → URL Configuration**: *Site URL* = URL final de la app (ej. `https://app.cliente.cl/`). Agrega la misma en *Redirect URLs*.
@@ -35,7 +36,7 @@ Marca del cliente (opcional pero recomendado):
 - `logo.png` (login, ~330×165 px, fondo transparente) y `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180×180).
 - `manifest.json` → `name` / `short_name`; `index.html` → `<title>` y `apple-mobile-web-app-title`.
 - `CNAME` (renombra `CNAME.ejemplo`) solo si usarás dominio propio.
-La **marca de cada empresa dentro de la app** (nombre, logo, RUT, sedes) se carga desde la propia app (*Crear mi empresa*), no en el código.
+La **marca de cada empresa dentro de la app** (nombre, logo, RUT, locales) se carga desde la propia app (*Crear mi empresa*), no en el código.
 
 ## Paso 4 — Notificaciones (opcional)
 1. Genera llaves: `npx web-push generate-vapid-keys`. La **pública** va en `index.html`; la **privada** nunca va al repo.
@@ -57,7 +58,7 @@ Si algo no llega: Edge Functions → `notificar` → Logs, y `select * from net.
 3. Dominio propio: DNS CNAME hacia `<usuario>.github.io`, archivo `CNAME` en el repo y *Enforce HTTPS*.
 
 ## Paso 6 — Primer uso y prueba final
-1. Entra con el correo del super admin → **Crear mi empresa** (nombre, prefijo de códigos, sedes, logo, **url_base** = URL de la app).
+1. Entra con el correo del super admin → **Crear mi empresa** (nombre, prefijo de códigos, locales, logo, **url_base** = URL de la app).
 2. *Mi empresa* → define la **clave del portal de soporte** (sin clave no se pueden crear tickets).
 3. *Usuarios* → agrega personas con el **correo exacto** de su cuenta y un rol:
    `super_admin`/`titular` (todo) · `admin_empresa` (administra su empresa) · `tecnico` (opera: crea/edita/elimina) · `lectura_empresa` (solo ver) · `basico` (solo ficha por QR).

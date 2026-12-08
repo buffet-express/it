@@ -12,7 +12,7 @@
 // scope real del Service Worker (self.registration.scope), así el mismo
 // sw.js funciona igual en https://USUARIO.github.io/REPO/ que en
 // https://tu-dominio.cl/ sin tener que mantener dos versiones.
-const CACHE = 'itcontrol-v60'; // v60: nuevo icono de la app (PWA)
+const CACHE = 'itcontrol-v62'; // v62: logo e iconos Buffet Express
 const BASE = self.registration.scope; // termina siempre en "/"
 const ASSETS_PRECARGA = [
     BASE,
@@ -21,6 +21,8 @@ const ASSETS_PRECARGA = [
     BASE + 'icon-192.png',
     BASE + 'icon-512.png',
     BASE + 'apple-touch-icon.png',
+    BASE + 'icon-maskable-512.png',
+    BASE + 'favicon.png',
     'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js',
   ];

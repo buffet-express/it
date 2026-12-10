@@ -87,8 +87,8 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 
 /* SIDEBAR */
 .sb{width:224px;min-width:224px;background:var(--s1);border-right:1px solid var(--border);height:100vh;position:fixed;left:0;top:0;z-index:100;display:flex;flex-direction:column;transition:transform .22s cubic-bezier(.4,0,.2,1)}
-.sb-logo{padding:14px 14px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;align-items:stretch;gap:6px}
-.sb-mark{width:100%;background:#fff;border-radius:10px;padding:6px 8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;box-sizing:border-box}
+.sb-logo{padding:10px 14px 8px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.sb-mark{width:150px;margin:0 auto;background:#fff;border-radius:8px;padding:4px 6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;box-sizing:border-box}
 .sb-mark img{width:100%;height:auto;display:block}
 .sb-title{font-size:13px;font-weight:600;letter-spacing:.2px}
 .sb-ver{font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:1px}
@@ -490,6 +490,7 @@ body.rol-basico .fin-card { display: none; }
     <div class="nav-item" data-m="dashboard" onclick="go('dashboard')"><span class="nav-icon">&#9685;</span>Dashboard</div>
     <div class="nav-item" data-m="alertas" onclick="go('alertas')"><span class="nav-icon">&#9874;</span>Alertas<span class="nav-badge hide" id="nb-alertas">0</span></div>
     <div class="nav-item" data-m="soporte" onclick="go('soporte')"><span class="nav-icon">&#127381;</span>Soporte</div>
+    <div class="nav-item" data-m="gerencial" onclick="go('gerencial')"><span class="nav-icon">&#128188;</span>Panel gerencial</div>
     <div class="nav-item" data-m="incidentes" onclick="go('incidentes')"><span class="nav-icon">&#128202;</span>Incidentes e indicadores</div>
 
     <div class="nav-sec">Inventario</div>
@@ -691,13 +692,21 @@ function _esLectura(){ return _rol()==='lectura_empresa'; }
 // nada, no ve montos, no accede a módulos internos (empresas, usuarios,
 // auditoría, importar, etc.). Es el rol para usuarios ocasionales.
 function _esBasico(){ return _rol()==='basico'; }
-function _esSoloConsulta(){ return _esBasico() || _esLectura(); }
+function _esSoloConsulta(){ return _esBasico() || _esLectura() || _rol()==='gerencia'; }
+// Gerencia no edita equipos ni elimina, pero SÍ puede crear tareas, tickets y registrar mantenciones.
+function _puedeCrearOperativo(){ return _esTecnicoOSup() || _rol()==='gerencia'; }
+// Módulos donde cada rol ve el botón "+ Nuevo" de la barra superior.
+function _puedeAgregarEn(mod){
+  if (_esTecnicoOSup()) return true;
+  if (_rol()==='gerencia') return mod==='tareas' || mod==='historial';
+  return false;
+}
 
 const perms = {
   // ── Datos visibles en la ficha del equipo ─────────────────
   verMonto(compra){
     // Lectura solo si la compra la financió su empresa.
-    if (_esTecnicoOSup()) return true;
+    if (_esTecnicoOSup() || _rol()==='gerencia') return true;
     if (!compra) return false;
     return String(compra.co||'') === String(DB.co||'') && (compra.financiador==='cliente' || compra.quien_pago==='cliente');
   },
@@ -724,7 +733,10 @@ const coComp = () => DB.compras.filter(c=>c.co===DB.co);
 const coAsig = () => DB.asignaciones.filter(a=>a.co===DB.co);
 const coHist = () => DB.historial.filter(h=>h.co===DB.co);
 const coLic = () => DB.licencias.filter(l=>l.co===DB.co);
-const coTa = () => DB.tareas.filter(t=>t.co===DB.co);
+// Prioridad de tareas: antes "Nueva tarea" guardaba high/medium/low y el resto
+// de la app usa alta/media/baja (por eso salían "Sin prioridad"). Se normaliza aquí.
+const _PRIO_LEGACY = { high:'alta', medium:'media', low:'baja' };
+const coTa = () => DB.tareas.filter(t=>t.co===DB.co).map(t=>{ if(_PRIO_LEGACY[t.prio]) t.prio=_PRIO_LEGACY[t.prio]; return t; });
 const getEq = id => DB.equipos.find(e=>e.id===id);
 const getComp = id => DB.compras.find(c=>c.id===id);
 const coLocales = () => {
@@ -1258,7 +1270,7 @@ const MOD_LABELS = {
   asignaciones:'Asignaciones',historial:'Historial',
   personas:'Personas',
   licencias:'Licencias',rendicion:'Rendicion',
-  tareas:'Tareas',empresas:'Mi empresa',mapas:'Mapas de Locales',mantenimiento:'Mantenimiento Preventivo',soporte:'Soporte',incidentes:'Incidentes e indicadores',inventario:'Inventario Físico',reportes:'Reportes',importacion:'Importar',notificaciones:'Notificaciones',
+  tareas:'Tareas',empresas:'Mi empresa',mapas:'Mapas de Locales',mantenimiento:'Mantenimiento Preventivo',soporte:'Soporte',incidentes:'Incidentes e indicadores',gerencial:'Panel gerencial',inventario:'Inventario Físico',reportes:'Reportes',importacion:'Importar',notificaciones:'Notificaciones',
   usuarios:'Usuarios',auditoria:'Auditoria',qr:'Etiquetas QR',alertas:'Alertas',
 };
 const ADD_FNS = {
@@ -1283,7 +1295,7 @@ function go(mod) {
   document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('on',el.dataset.m===mod));
   $('pgTitle').textContent=MOD_LABELS[mod]||mod;
   const ab=$('addBtn');
-  if(ADD_FNS[mod]){ab.classList.remove('hide');ab.onclick=ADD_FNS[mod];}
+  if(ADD_FNS[mod] && _puedeAgregarEn(mod)){ab.classList.remove('hide');ab.onclick=ADD_FNS[mod];}
   else ab.classList.add('hide');
   const eb=$('expBtns');
   const excelMods=['compras','equipos','historial','licencias','tareas','auditoria'];
@@ -1304,7 +1316,7 @@ function go(mod) {
     dashboard:renderDashboard,compras:renderCompras,equipos:renderEquipos,
     asignaciones:renderAsignaciones,personas:renderPersonas,historial:renderHistorial,
     licencias:renderLicencias,
-    tareas:renderTareas,empresas:renderEmpresas,mapas:renderMapas,mantenimiento:renderMantenimiento,soporte:renderSoporte,incidentes:renderIncidentes,inventario:renderInventario,reportes:renderReportes,importacion:renderImportacion,notificaciones:renderNotificaciones,usuarios:renderUsuarios,
+    tareas:renderTareas,empresas:renderEmpresas,mapas:renderMapas,mantenimiento:renderMantenimiento,soporte:renderSoporte,incidentes:()=>{ if(_inc.tab==='ger') _inc.tab='indic'; return renderIncidentes(); },gerencial:renderGerencial,inventario:renderInventario,reportes:renderReportes,importacion:renderImportacion,notificaciones:renderNotificaciones,usuarios:renderUsuarios,
     auditoria:renderAuditoria,qr:renderQR,alertas:renderAlertas,
   };
   $('mc').innerHTML=(renders[mod]||renderTodo)();
@@ -3825,7 +3837,8 @@ function _taFiltradas() {
       (t.titulo||'').toLowerCase().includes(q) ||
       (t.desc||'').toLowerCase().includes(q) ||
       (t.cat||'').toLowerCase().includes(q) ||
-      (t.asig||'').toLowerCase().includes(q)
+      (t.asig||'').toLowerCase().includes(q) ||
+      (t.solicitante||'').toLowerCase().includes(q)
     );
   }
   if (_taFiltros.prio) ta = ta.filter(t => t.prio === _taFiltros.prio);
@@ -3927,13 +3940,14 @@ function renderTareas() {
     return header + (
       !lista.length
       ? '<div class="empty-state"><div class="ei">&#10003;</div>Sin tareas</div>'
-      : '<div class="card"><div class="tw"><table><thead><tr><th>Título</th><th>Categoría</th><th>Estado</th><th>Prioridad</th><th>Asignado</th><th>Límite</th></tr></thead><tbody>'+
+      : '<div class="card"><div class="tw"><table><thead><tr><th>Título</th><th>Categoría</th><th>Estado</th><th>Prioridad</th><th>Solicitado por</th><th>Asignado</th><th>Límite</th></tr></thead><tbody>'+
         lista.map(t=>
           '<tr style="cursor:pointer" onclick="viewTarea(\''+t.id+'\')">'+
             '<td'+(t.estado==='done'?' style="text-decoration:line-through;color:var(--t3)"':'')+'>'+escHtml(t.titulo||'(sin título)')+'</td>'+
             '<td class="td-muted">'+escHtml(t.cat||'-')+'</td>'+
             '<td class="td-muted">'+(ESTLBL[t.estado]||t.estado)+'</td>'+
             '<td class="td-muted">'+(PRIOLBL[t.prio]||'Sin prioridad')+'</td>'+
+            '<td class="td-muted">'+escHtml(t.solicitante||'-')+'</td>'+
             '<td class="td-muted">'+escHtml(t.asig||'-')+'</td>'+
             '<td class="td-muted">'+(t.limite?fDate(t.limite):'-')+'</td>'+
           '</tr>'
@@ -4160,6 +4174,7 @@ function viewTarea(id) {
       // Sidebar
       '<div>'+
         '<div style="font-size:11px;font-weight:700;color:var(--t3);letter-spacing:.5px;margin-bottom:8px">DETALLE</div>'+
+        '<div class="dr"><span class="dl">Solicitado por</span><span class="dv">'+escHtml(t.solicitante||'—')+'</span></div>'+
         '<div class="dr"><span class="dl">Asignado</span><span class="dv">'+escHtml(t.asig||'—')+'</span></div>'+
         '<div class="dr"><span class="dl">Categoría</span><span class="dv">'+escHtml(t.cat||'—')+'</span></div>'+
         '<div class="dr"><span class="dl">Fecha límite</span><span class="dv">'+escHtml(fDate(t.limite)||'—')+'</span></div>'+
@@ -4172,6 +4187,7 @@ function viewTarea(id) {
     '</div>',
     // Acciones
     '<button class="btn btn-ghost btn-sm" onclick="editarTarea(\''+t.id+'\')">&#9998; Editar</button>'+
+    (t.limite && _esTitularOSuper() ? '<button class="btn btn-ghost btn-sm" onclick="gcalTarea(\''+t.id+'\')">&#128197; Agregar a Google Calendar</button>' : '')+
     '<button class="btn btn-danger btn-sm" onclick="eliminarTarea(\''+t.id+'\')" style="margin-left:auto">&#128465; Eliminar</button>',
     'xl'
   );
@@ -4252,6 +4268,7 @@ function editarTarea(id) {
     '<div class="fg"><label>Descripción</label><textarea id="teDesc" style="min-height:80px">'+escHtml(t.desc||'')+'</textarea></div>'+
     '<div class="fgrid f2">'+
       '<div class="fg"><label>Categoría</label><input type="text" id="teCat" value="'+escHtml(t.cat||'')+'" placeholder="Ej: Instalación, Configuración"></div>'+
+      '<div class="fg"><label>Solicitado por</label>'+_solicitanteInput('teSol', t.solicitante||'')+'</div>'+
       '<div class="fg"><label>Asignado a</label><select id="teAsig">'+
         '<option value="">Sin asignar</option>'+
         (asigActualNoListado ? '<option value="'+escHtml(t.asig)+'" selected>'+escHtml(t.asig)+' (fuera de Personas)</option>' : '')+
@@ -4284,6 +4301,7 @@ function guardarEditTarea(id) {
   t.desc = $('teDesc')?.value || '';
   t.cat = $('teCat')?.value || '';
   t.asig = $('teAsig')?.value || '';
+  t.solicitante = $('teSol')?.value?.trim() || '';
   t.prio = nuevoPri || t.prio;
   t.limite = $('teLim')?.value || '';
   if (cambios.length) _agregarEventoTarea(t, 'editado', 'Editó '+cambios.join(', '));
@@ -4336,6 +4354,12 @@ function chgTa(id, s) {
   else { toast('Tarea movida'); go('tareas'); }
 }
 
+// Campo "Solicitado por": se elige de Personas o se escribe cualquier nombre.
+function _solicitanteInput(id, valor){
+  const nombres = [...new Set(_persScope().map(p=>nombrePersona(p)).filter(Boolean))];
+  return '<input type="text" id="'+id+'" list="'+id+'List" value="'+escHtml(valor||'')+'" placeholder="Quién pide la tarea">'+
+    '<datalist id="'+id+'List">'+nombres.map(n=>'<option value="'+escHtml(n)+'">').join('')+'</datalist>';
+}
 function addTarea(){
   const personas = _persScope();
   const defNom = currentUser?.nombre || '';
@@ -4344,7 +4368,8 @@ function addTarea(){
       '<div class="fg" style="grid-column:1/-1"><label>Titulo <span class="req">*</span></label><input type="text" id="tT" placeholder="Descripcion de la tarea"></div>'+
       '<div class="fg" style="grid-column:1/-1"><label>Descripcion</label><textarea id="tD"></textarea></div>'+
       '<div class="fg"><label>Categoria</label><select id="tC"><option>Inventario</option><option>Software</option><option>Red</option><option>Hardware</option><option>Licencias</option><option>Otro</option></select></div>'+
-      '<div class="fg"><label>Prioridad</label><select id="tP"><option value="high">Alta</option><option value="medium" selected>Media</option><option value="low">Baja</option></select></div>'+
+      '<div class="fg"><label>Prioridad</label><select id="tP"><option value="alta">Urgente</option><option value="media" selected>Normal</option><option value="baja">Baja</option></select></div>'+
+      '<div class="fg"><label>Solicitado por <span class="req">*</span></label>'+_solicitanteInput('tSol','')+'</div>'+
       '<div class="fg"><label>Asignado a</label><select id="tAsig">'+
         '<option value="">Sin asignar</option>'+
         personas.map(p=>{
@@ -4359,6 +4384,8 @@ function addTarea(){
   );
 }
 function saveTarea(){
+  const sol = $('tSol')?.value?.trim() || '';
+  if (!sol) { toast('Indica quién solicita la tarea','err'); return; }
   const id=uid('T');
   const tarea = {
     id, co: DB.co,
@@ -4368,6 +4395,7 @@ function saveTarea(){
     prio:   $('tP')?.value,
     estado: 'pending',
     asig:   $('tAsig')?.value || '',
+    solicitante: sol,
     limite: $('tF')?.value,
     creada: new Date().toISOString(),   // para el historial
     autor:  currentUser?.nombre || currentUser?.email || 'Yo',
@@ -4564,14 +4592,14 @@ function saveEditEmp(id){
 // ============================================================
 // USUARIOS
 // ============================================================
-const ROLES={super_admin:'Super Admin',admin_empresa:'Admin Empresa',tecnico:'Tecnico',lectura_empresa:'Solo Lectura',basico:'Basico (solo QR)'};
+const ROLES={super_admin:'Super Admin',admin_empresa:'Admin Empresa',tecnico:'Tecnico',gerencia:'Gerencia',lectura_empresa:'Solo Lectura',basico:'Basico (solo QR)'};
 // ── GESTIÓN DE USUARIOS ───────────────────────────────────
 // Compat: la hoja usa `activo` (booleano); mostramos "Activo/Inactivo".
 function _uActivo(u){ return u.activo===undefined ? (String(u.estado||'').toLowerCase()!=='inactivo') : !(u.activo===false||String(u.activo).toLowerCase()==='false'); }
 function _esSuperUsuario(){ return !cloudMode || !!currentUser?.scopeAll; }
 // Roles que el usuario actual puede asignar
 function _rolesAsignables(){
-  const base = { admin_empresa:'Admin Empresa', tecnico:'Técnico', lectura_empresa:'Solo Lectura', basico:'Básico (solo consulta QR)' };
+  const base = { admin_empresa:'Admin Empresa', tecnico:'Técnico', gerencia:'Gerencia (panel gerencial, aprobaciones; crea tareas, tickets y mantenciones)', lectura_empresa:'Solo Lectura', basico:'Básico (solo consulta QR)' };
   return _esSuperUsuario() ? { super_admin:'Super Admin', ...base } : base;
 }
 // Empresas que el usuario actual puede asignar
@@ -5853,7 +5881,7 @@ function renderComprasTable() {
         '<td style="font-weight:500">'+escHtml(c.proveedor)+'</td>'+
         '<td class="td-m mono">'+c.tipo_doc+' '+c.num_doc+'</td>'+
         '<td class="td-m">'+fDate(c.fecha)+'</td>'+
-        '<td>'+quienBadge(c)+'</td>'+
+        '<td>'+quienBadge(c)+aprobBadge(c)+'</td>'+
         '<td style="text-align:right;font-family:var(--mono);font-weight:600">'+fCLP(c.monto)+'</td>'+
         '<td>'+estadoPagoSelect(c)+'</td>'+
         '<td>'+
@@ -5984,7 +6012,7 @@ function renderCompras() {
         '<td style="font-weight:500">'+escHtml(c.proveedor)+'</td>'+
         '<td class="td-m mono">'+c.tipo_doc+' '+c.num_doc+'</td>'+
         '<td class="td-m">'+fDate(c.fecha)+'</td>'+
-        '<td>'+quienBadge(c)+'</td>'+
+        '<td>'+quienBadge(c)+aprobBadge(c)+'</td>'+
         '<td style="text-align:right;font-family:var(--mono);font-weight:600">'+fCLP(c.monto)+'</td>'+
         '<td>'+estadoPagoSelect(c)+'</td>'+
         '<td>'+
@@ -6056,6 +6084,7 @@ function verCompra(id) {
         row('Documento',comp.tipo_doc+' '+comp.num_doc,'mono')+
         row('Fecha',fDate(comp.fecha))+
         row('Quién pagó',quienBadge(comp))+
+        (comp.aprobacion ? row('Aprobación',aprobBadge(comp)+(comp.aprobado_por?' <span style="font-size:11px;color:var(--t3)">'+escHtml(comp.aprobado_por)+(comp.aprobado_en?' · '+fDate(comp.aprobado_en.slice(0,10)):'')+'</span>':'')+(comp.aprobacion==='pendiente'&&gerPuedeAprobar()?' <button class="btn-primary btn-xs" onclick="closeMo();aprobarCompra(\''+comp.id+'\',\'aprobada\')">Aprobar</button> <button class="btn-ghost btn-xs" onclick="closeMo();aprobarCompra(\''+comp.id+'\',\'rechazada\')">Rechazar</button>':'')) : '')+
         row('Forma de pago',comp.forma_pago||'—')+
         (perms.verMonto(comp) ? row('Monto','<strong class="mono" style="font-size:16px;color:var(--accent)">'+fCLP(comp.monto)+'</strong>') : row('Monto','<span class="mono" style="color:var(--t3)">— confidencial —</span>'))+
         row('Estado',estadoPagoSelect(comp))+
@@ -6800,6 +6829,7 @@ function guardarTodo() {
     (ocId||'sin compra')+' · '+eqIds.length+' equipo'+(eqIds.length!==1?'s':''));
 
   // ── SYNC CON CLOUD ──
+  if (ocId) gerMarcarAprobacion(DB.compras.find(x=>x.id===ocId));
   if (typeof syncCompra === 'function' && ocId) {
     const compGuardada = DB.compras.find(x=>x.id===ocId);
     if (compGuardada) syncCompra(compGuardada, true);
@@ -6950,6 +6980,7 @@ function guardarEditCompra(id) {
   comp.cobrado_cliente=$('ecCobrado')?.value==='true';
   comp.descripcion =$('ecDesc')?.value||'';
   comp.area        =$('ecArea')?.value||'';
+  gerMarcarAprobacion(comp);
     if (typeof syncCompra === 'function') syncCompra(comp, false);
          addLog('Editó compra','compras',id);
   closeMo();toast('Compra actualizada');go('compras');
@@ -8695,7 +8726,7 @@ function aplicarClaseRolBody(){
   body.classList.remove('rol-basico','rol-lectura','rol-tecnico','rol-admin');
   const r = _rol();
   if (r === 'basico') body.classList.add('rol-basico');
-  else if (r === 'lectura_empresa') body.classList.add('rol-lectura');
+  else if (r === 'lectura_empresa' || r === 'gerencia') body.classList.add('rol-lectura');
   else if (r === 'tecnico') body.classList.add('rol-tecnico');
   else if (r === 'admin_empresa' || r === 'super_admin' || r === 'titular') body.classList.add('rol-admin');
   // Cada vez que cambia el rol, refrescar la ficha visible del usuario.
@@ -8745,15 +8776,15 @@ const _TABLA = {
 const _COLS = {
        		empresas:['id','name','razon_social','rut','prefix','counter','counterCompra','counterCompraAnio','giro','contacto','email','tel','dir','sedes','logo','url_base','sla_umbrales','sla_config'],
     equipos:['id','co','local_id','area','compra_id','tipo','marca','modelo','serie','estado','caracteristicas','specs','campos','software','comentarios','garantia','gar_meses','fecha_recepcion','baja_id','baja_fecha','baja_motivo'],
-  compras:['id','co','local_id','proveedor','rut_prov','tipo_doc','num_doc','fecha','financiador','quien_pago','forma_pago','monto','estado_pago','metodo_pago','fecha_pago','cobrado_cliente','descripcion','area','equipos_ids','adjunto','adjunto_nombre'],
+  compras:['id','co','local_id','proveedor','rut_prov','tipo_doc','num_doc','fecha','financiador','quien_pago','forma_pago','monto','estado_pago','metodo_pago','fecha_pago','cobrado_cliente','descripcion','area','equipos_ids','adjunto','adjunto_nombre','aprobacion','aprobado_por','aprobado_en','aprobacion_nota'],
   historial:['id','eq_id','co','local_id','tipo','fecha','tecnico','costo','desc','prox'],
   asignaciones:['id','eq_id','co','sede_id','ubicacion','persona','persona_id','cargo','fecha','fecha_dev','estado','obs','firma'],
   licencias:['id','co','soft','tipo','prov','n','costo','vence','auto','eqs'],
-  tareas:['id','co','titulo','desc','cat','prio','estado','asig','limite','creada','autor','checklist','comentarios','historial'],
+  tareas:['id','co','titulo','desc','cat','prio','estado','asig','solicitante','limite','creada','autor','checklist','comentarios','historial'],
   personas:['id','co','nombre','apellido','email','celular','cargo','sedes','activo','creado'],
   bajas:['id','eq_id','co','marca','modelo','tipo','serie','motivo','fecha','destino','autoriza','estado_anterior','registrado_en'],
   programas_mant:['id','co','eq_id','tipo_mant','frecuencia','ultima','proxima','notas','creado'],
-  solicitudes_soporte:['id','co','nombre','email','equipo_id','titulo','prioridad','desc','estado','fecha','respuesta','tomado_en','resuelto_en','tarea_id','mensajes','historial','local_id','categoria','criticidad','responsable','asignado_en','primera_respuesta_en','recuperado_en','cerrado_en','espera_desde','espera_motivo','pausas','comp','tipo_cierre','detalle_cierre','tercero','eq_reemplazo_id','causa','causa_detalle','reaperturas'],
+  solicitudes_soporte:['id','co','nombre','email','equipo_id','titulo','prioridad','desc','estado','fecha','respuesta','tomado_en','resuelto_en','tarea_id','mensajes','historial','local_id','categoria','criticidad','responsable','asignado_en','primera_respuesta_en','recuperado_en','cerrado_en','espera_desde','espera_motivo','pausas','comp','tipo_cierre','detalle_cierre','tercero','eq_reemplazo_id','causa','causa_detalle','reaperturas','impacto'],
   acciones_correctivas:['id','co','local_id','titulo','categoria','equipo_id','causa_raiz','medida','responsable','fecha_compromiso','estado','fecha_implementada','resultado','tickets_origen','creada','autor'],
   sesiones_inventario:['id','co','fecha','estado','sede_filtro','area_filtro','total','eq_scope','encontrados','discrepancias','no_encontrados','iniciado_en','cerrado_en'],
   accesorios:['id','eq_padre','co','tipo','marca','modelo','serie','estado','notas','creado'],
@@ -8789,6 +8820,14 @@ async function apiFetchWithToken(_token, action, body={}) {
     // add / edit / save → upsert por clave primaria (id)
     const row = _pick(cfg.t, body[cfg.k]);
     if(!row || Object.keys(row).length===0) return { ok:false, error:'Sin datos' };
+    // Gerencia solo tiene permiso de CREAR (no de modificar) tickets y mantenciones:
+    // sus altas van como INSERT puro. Si el id ya existe es un reintento del mismo alta.
+    if(m[2]==='add' && _rol()==='gerencia' && cfg.t!=='equipos'){
+      const ins = await sb.from(cfg.t).insert(row).select('id').maybeSingle();
+      if(!ins.error) return { ok:true, id: ins.data?.id || row.id };
+      if(ins.error.code==='23505') return { ok:true, id: row.id };
+      return { ok:false, error:ins.error.message };
+    }
     if(cfg.t==='equipos' && m[2]==='add'){
       // Alta de equipo: INSERT puro. Si el código ya existe NO se sobrescribe el otro equipo.
       const ins = await sb.from('equipos').insert(row).select('id').maybeSingle();
@@ -9228,7 +9267,7 @@ if(!currentUser?.token) return;
     aplicarAlcanceEmpresa();
 
     showLoadingIndicator(false);
-    go('dashboard');
+    go(_rol()==='gerencia' ? 'gerencial' : 'dashboard');
     abrirFichaPendiente();
     flushQueue();          // enviar cambios que quedaron offline
     setSyncState(_loadQueue().length ? 'pending' : 'idle');
@@ -11978,6 +12017,52 @@ function fmtMin(m) {
   return h + ' h' + (r ? ' ' + r + ' min' : '');
 }
 
+// Suma 'mins' minutos de servicio (horario hábil, feriados) a partir de t0 (ms).
+// Se usa para saber cuándo vence la meta de solución de un ticket.
+function sumarMinServicio(t0, mins, h24) {
+  const cfg = incCfg();
+  if (h24 || !cfg.habil.activo) return t0 + mins * 60000;
+  const ini = _incHM(cfg.habil.ini), fin = _incHM(cfg.habil.fin), dias = cfg.habil.dias || [1,2,3,4,5];
+  let rest = mins;
+  const d = new Date(t0); d.setHours(0, 0, 0, 0);
+  for (let n = 0; n < 900; n++) {
+    if (dias.includes(d.getDay()) && !cfg.feriados.includes(_incYMD(d))) {
+      const a = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(ini / 60), ini % 60).getTime();
+      const b = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(fin / 60), fin % 60).getTime();
+      const st = Math.max(a, t0);
+      if (b > st) { const disp = (b - st) / 60000; if (disp >= rest) return st + rest * 60000; rest -= disp; }
+    }
+    d.setDate(d.getDate() + 1);
+  }
+  return t0 + mins * 60000;
+}
+// Vencimiento de la meta de solución (ms) o null si no aplica.
+function tkVenceSol(s) {
+  const meta = tkMetas(s).sol, t0 = new Date(s.fecha).getTime();
+  if (meta == null || isNaN(t0)) return null;
+  return sumarMinServicio(t0, meta, _tkH24(s));
+}
+// ── Google Calendar: link "Agregar evento" (no requiere permisos) ──
+function _gcalFmt(ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+function gcalLink(titulo, detalle, ini, fin, todoElDia) {
+  const dates = todoElDia ? ini + '/' + fin : _gcalFmt(ini) + '/' + _gcalFmt(fin);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(titulo) +
+    '&dates=' + dates + '&details=' + encodeURIComponent(detalle || '') + '&ctz=America/Santiago';
+}
+function gcalTarea(id) {
+  const t = DB.tareas.find(x => x.id === id); if (!t) return;
+  if (!t.limite) { toast('Ponle una fecha límite a la tarea primero', 'warn'); return; }
+  const d0 = t.limite.replace(/-/g, ''), d1 = new Date(t.limite + 'T12:00:00'); d1.setDate(d1.getDate() + 1);
+  const det = [t.desc, t.solicitante ? 'Solicitado por: ' + t.solicitante : '', t.asig ? 'Asignado a: ' + t.asig : ''].filter(Boolean).join('\n');
+  window.open(gcalLink('Tarea: ' + (t.titulo || ''), det, d0, _incYMD(d1).replace(/-/g, ''), true), '_blank');
+}
+function gcalTicket(id) {
+  const s = DB.solicitudes_soporte.find(x => x.id === id); if (!s) return;
+  const v = tkVenceSol(s) || (Date.now() + 3600000);
+  const det = [s.desc, 'Local: ' + (s.local_id ? incLocalNom(s.local_id) : '—'), 'Solicitante: ' + (s.nombre || ''), 'Vence la meta de solución a esta hora.'].filter(Boolean).join('\n');
+  window.open(gcalLink('Ticket ' + s.id + ': ' + (s.titulo || ''), det, v - 1800000, v, false), '_blank');
+}
+
 function tkCrit(s) { return s.criticidad || ({ alta:'alta', media:'media', baja:'baja' }[s.prioridad]) || 'media'; }
 function tkMetas(s) { return s.comp || incCfg().metas[tkCrit(s)] || incCfg().metas.media; }
 function _tkH24(s) { return tkCrit(s) === 'critica' && !!incCfg().habil.critica_24x7; }
@@ -12110,6 +12195,7 @@ function _renderTicketCard(s) {
     '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;font-size:10px">' +
       (s.local_id ? '<span class="badge" style="background:var(--s3);color:var(--t2)">&#127970; ' + escHtml(incLocalNom(s.local_id)) + '</span>' : '<span class="badge" style="background:#f59e0b22;color:#f59e0b">&#9888; Sin local</span>') +
       (s.categoria ? '<span class="badge" style="background:var(--s3);color:var(--t2)">' + escHtml(s.categoria) + '</span>' : '') +
+      (s.impacto === 'detiene_venta' ? '<span class="badge" style="background:#dc262622;color:#dc2626">&#128721; Detiene venta</span>' : '') +
       (rec ? '<span class="badge" style="background:#8b5cf622;color:#8b5cf6">&#128257; Recurrente</span>' : '') +
       (s.espera_desde ? '<span class="badge" style="background:#64748b22;color:#64748b">&#9208; En espera</span>' : '') +
       (s.recuperado_en && !cerrado ? '<span class="badge" style="background:#10b98122;color:#10b981">&#9989; Recuperado</span>' : '') +
@@ -12163,6 +12249,7 @@ function verTicketSoporte(id) {
     acc.push('<button class="btn-ghost btn-sm" onclick="abrirNuevaAccion(\'\',\'' + id + '\')">&#128295; Acción correctiva</button>');
     acc.push('<button class="btn-ghost btn-sm" onclick="convertirATarea(\'' + id + '\')">&#10003; A tarea</button>');
   }
+  if (!cerrado && _esTitularOSuper()) acc.push('<button class="btn-ghost btn-sm" onclick="gcalTicket(\'' + id + '\')">&#128197; Google Calendar</button>');
   if (_esAdminEmpresa()) acc.push('<button class="btn-danger btn-sm" onclick="eliminarTicket(\'' + id + '\')" style="margin-left:auto">&#128465; Eliminar</button>');
 
   const hitosHtml = INC_HITOS.map(h => {
@@ -12222,6 +12309,8 @@ function verTicketSoporte(id) {
           _incOpts(Object.keys(INC_CRIT).map(k => [k, INC_CRIT[k].l]), tkCrit(s)) + '</select></div>' +
         '<div class="fg"><label>Local</label><select' + dis + ' onchange="tkSet(\'' + id + '\',\'local_id\',this.value)">' +
           _incOpts(_incSedes().map(x => [x.id, x.nombre]), s.local_id || '', '— Sin local —') + '</select></div>' +
+        '<div class="fg"><label>Impacto en la operación</label><select' + dis + ' onchange="tkSet(\'' + id + '\',\'impacto\',this.value)">' +
+          _incOpts([['detiene_venta','&#128721; Detiene la venta (caja/POS, local sin internet…)']], s.impacto || '', 'Normal') + '</select></div>' +
         '<div class="fg"><label>Categoría</label><select' + dis + ' onchange="tkSet(\'' + id + '\',\'categoria\',this.value)">' +
           _incOpts(incCfg().categorias.concat(s.categoria && !incCfg().categorias.includes(s.categoria) ? [s.categoria] : []), s.categoria || '', '— Sin categoría —') + '</select></div>' +
         '<div class="dr"><span class="dl">Solicitante</span><span class="dv">' + escHtml(s.nombre) + '</span></div>' +
@@ -12264,6 +12353,7 @@ function tkSet(id, campo, val) {
   }
   else if (campo === 'local_id') desc = 'Local: ' + incLocalNom(val);
   else if (campo === 'categoria') desc = 'Categoría: ' + (val || '—');
+  else if (campo === 'impacto') desc = val === 'detiene_venta' ? 'Marcado: detiene la venta' : 'Impacto: normal';
   else if (campo === 'equipo_id') desc = 'Equipo afectado: ' + (val || '—');
   _evTk(s, campo === 'responsable' ? 'asignacion' : 'campo', desc);
   _tkGuardar(s); addLog('Editó ticket', 'soporte', id + ' · ' + desc);
@@ -12397,7 +12487,7 @@ function cerrarTicket(id) {
 // ── Nuevo ticket interno (llamada, WhatsApp, visita) ──────────
 function abrirNuevoTicket() {
   if (!hayEmpresa()) { avisarSinEmpresa(); return; }
-  if (!_tkSoloTec()) return;
+  if (!_puedeCrearOperativo()) { toast('Tu perfil no permite crear tickets', 'warn'); return; }
   const cfg = incCfg();
   openMo('Nuevo ticket',
     '<div class="fgrid f2">' +
@@ -12407,6 +12497,7 @@ function abrirNuevoTicket() {
       '<div class="fg"><label>Categoría <span class="req">*</span></label><select id="ntCat">' + _incOpts(cfg.categorias, '', 'Selecciona…') + '</select></div>' +
       '<div class="fg"><label>Criticidad <span class="req">*</span></label><select id="ntCrit">' + _incOpts(Object.keys(INC_CRIT).map(k => [k, INC_CRIT[k].l]), 'media') + '</select></div>' +
       '<div class="fg"><label>Canal</label><select id="ntCanal">' + _incOpts(['Teléfono','Presencial','WhatsApp','Correo','Otro'], 'Teléfono') + '</select></div>' +
+      '<div class="fg" style="grid-column:1/-1"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ntImp" style="width:auto"> &#128721; Detiene la venta (caja/POS caída, local sin internet…)</label></div>' +
       '<div class="fg" style="grid-column:1/-1"><label>Título <span class="req">*</span></label><input type="text" id="ntTit"></div>' +
       '<div class="fg" style="grid-column:1/-1"><label>Descripción</label><textarea id="ntDesc"></textarea></div>' +
       '<div class="fg" style="grid-column:1/-1"><label>Equipo afectado (opcional)</label><select id="ntEq">' +
@@ -12433,11 +12524,11 @@ async function guardarNuevoTicket() {
     id, co: DB.co, nombre: nom, email: $('ntMail')?.value?.trim() || '', equipo_id: $('ntEq')?.value || '',
     titulo: tit, prioridad: ({ critica:'alta', alta:'alta', media:'media', baja:'baja' })[crit], desc: $('ntDesc')?.value?.trim() || '',
     estado: 'pendiente', fecha: now, respuesta: '', tomado_en: null, resuelto_en: null, tarea_id: null, mensajes: [], historial: [],
-    local_id: loc || '', categoria: cat, criticidad: crit, comp: { ...incCfg().metas[crit] }, pausas: [], reaperturas: 0,
+    local_id: loc || '', categoria: cat, criticidad: crit, impacto: $('ntImp')?.checked ? 'detiene_venta' : '', comp: { ...incCfg().metas[crit] }, pausas: [], reaperturas: 0,
   };
   _evTk(s, 'creado', 'Ticket creado internamente (' + ($('ntCanal')?.value || 'Otro') + ')');
   DB.solicitudes_soporte.push(s);
-  _tkGuardar(s); addLog('Creó ticket', 'soporte', id);
+  if (cloudMode) cloudWrite('solicitud_add', { solicitud: s }); addLog('Creó ticket', 'soporte', id);
   closeMo(); toast('Ticket ' + id + ' creado ✓'); go('soporte');
 }
 
@@ -12490,6 +12581,7 @@ function guardarConfigSla() {
   const n = (id, d) => Math.max(1, parseInt($(id)?.value) || d);
   const emp = co();
   emp.sla_config = {
+    ...(emp.sla_config || {}),
     habil: { activo: !!$('cfHab')?.checked, dias, ini: $('cfIni')?.value || '08:30', fin: $('cfFin')?.value || '18:00', critica_24x7: !!$('cf24')?.checked },
     feriados, metas,
     reinc: { equipo_n: n('cfEqN', 3), equipo_dias: n('cfEqD', 90), cat_n: n('cfCatN', 5), cat_dias: n('cfCatD', 30), reapertura_dias: n('cfReab', 7) },
@@ -12504,7 +12596,7 @@ function guardarConfigSla() {
 // MÓDULO "INCIDENTES": indicadores por local · recurrentes · acciones correctivas
 // ══════════════════════════════════════════════════════════════
 let _inc = { tab:'indic', mes:(new Date()).toISOString().slice(0, 7), local:'' };
-function incTab(t) { _inc.tab = t; go('incidentes'); }
+function incTab(t) { _inc.tab = t; go(t === 'ger' ? 'gerencial' : 'incidentes'); }
 
 function _incMed(a) { if (!a.length) return null; const b = [...a].sort((x, y) => x - y), m = Math.floor(b.length / 2); return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
 function _incPct(x) { return x == null ? '—' : Math.round(x * 100) + '%'; }
@@ -12558,12 +12650,264 @@ function _incTablaIndic(r) {
     '<div style="font-size:10.5px;color:var(--t3);margin-top:8px">Tiempos en horas de servicio (horario hábil) sin contar esperas. Cumplimiento = % de tickets del mes cuyo hito se cumplió dentro de la meta (los que siguen en plazo no se cuentan). Cierres: D = definitiva, T = temporal, R = reemplazo de equipo, Ter = derivado a terceros.</div>';
 }
 
+// ══════════════════════════════════════════════════════════════
+// PANEL GERENCIAL — vista para Gerencia General, Operaciones y Finanzas.
+// Vive como pestaña de "Incidentes e indicadores". Configuración en
+// empresas.sla_config.gerencia (no requiere columnas nuevas).
+// ══════════════════════════════════════════════════════════════
+const GER_VIDA_DEF = { PC:5, Notebook:4, Monitor:6, Impresora:5, Tablet:3, Router:5, 'Access Point':5, Switch:7, Camara:5, Server:6, NVR:6, UPS:5, BAM:3 };
+function _esGerencia(){ return _rol()==='gerencia'; }
+function gerCfg(){
+  const g = (co()?.sla_config || {}).gerencia || {};
+  return {
+    anio: Number(g.anio) || new Date().getFullYear(),
+    presupuesto_anual: Number(g.presupuesto_anual) || 0,
+    presupuesto_local: g.presupuesto_local || {},
+    umbral: g.umbral != null && g.umbral !== '' ? Number(g.umbral) : 0,
+    aprobadores: Array.isArray(g.aprobadores) ? g.aprobadores : [],
+    vida: { ...GER_VIDA_DEF, ...(g.vida || {}) },
+    costo: g.costo || {},
+  };
+}
+const _gerYM = f => String(f || '').slice(0, 7);
+const _gerMesAnt = mes => { const [y, m] = mes.split('-').map(Number); const d = new Date(y, m - 2, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+const _gerMesLbl = mes => { const [y, m] = mes.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('es-CL', { month:'short', year:'2-digit' }); };
+// Gasto TI = compras (monto) + mantenciones con costo (historial), por mes y local.
+function _gerGastos(){
+  const out = [];
+  coComp().forEach(c => { if (c.aprobacion === 'rechazada') return; out.push({ mes:_gerYM(c.fecha), local:c.local_id || '', monto:Number(c.monto) || 0, tipo:'compra' }); });
+  coHist().forEach(h => { const v = Number(h.costo) || 0; if (v > 0) out.push({ mes:_gerYM(h.fecha), local:h.local_id || '', monto:v, tipo:'mantencion' }); });
+  return out;
+}
+const _gerSuma = (arr, f) => arr.filter(f).reduce((s, x) => s + x.monto, 0);
+// Horas corridas en que un ticket detuvo la venta (hasta recuperar o resolver).
+function _gerHorasImpacto(s){
+  const t0 = new Date(s.fecha).getTime(); if (isNaN(t0)) return 0;
+  const fin = s.recuperado_en || s.resuelto_en; const t1 = fin ? new Date(fin).getTime() : Date.now();
+  return Math.max(0, (t1 - t0) / 3600000);
+}
+const _gerFmtH = h => h < 1 ? Math.round(h * 60) + ' min' : (Math.round(h * 10) / 10) + ' h';
+function _gerVar(a, b){ if (!b) return ''; const p = Math.round((a - b) / b * 100); return '<span style="font-size:11px;color:' + (p > 0 ? 'var(--red)' : 'var(--green,#10b981)') + '">' + (p > 0 ? '▲ ' : '▼ ') + Math.abs(p) + '% vs mes anterior</span>'; }
+function _gerKpi(lbl, val, sub, color){ return '<div class="stat ' + (color || 'blue') + '"><div class="sl">' + lbl + '</div><div class="sv" style="font-size:20px">' + val + '</div>' + (sub ? '<div style="margin-top:2px">' + sub + '</div>' : '') + '</div>'; }
+function _gerCard(titulo, cuerpo, extra){ return '<div class="card cp" style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="font-size:13px;font-weight:700;flex:1">' + titulo + '</div>' + (extra || '') + '</div>' + cuerpo + '</div>'; }
+const _gerTh = (t, r) => '<th style="padding:6px 8px;text-align:' + (r ? 'right' : 'left') + ';font-size:10.5px;color:var(--t3);white-space:nowrap">' + t + '</th>';
+const _gerTd = (v, r, b) => '<td style="padding:6px 8px;text-align:' + (r ? 'right' : 'left') + (b ? ';font-weight:700' : '') + '">' + v + '</td>';
+const _gerTabla = (head, rows) => '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+const _gerTr = (cells, b) => '<tr style="border-top:1px solid var(--border)' + (b ? ';background:var(--s2)' : '') + '">' + cells + '</tr>';
+const _gerVacio = t => '<div style="font-size:12px;color:var(--t3)">' + t + '</div>';
+
+// ── Plan de renovación ──
+function gerRenovacion(){
+  const cfg = gerCfg(), hoy = new Date(), lim = new Date(); lim.setFullYear(lim.getFullYear() + 1);
+  const avgPorTipo = {};
+  coComp().forEach(c => { const ids = c.equipos_ids || []; if (!ids.length || !(Number(c.monto) > 0)) return;
+    const per = Number(c.monto) / ids.length; ids.forEach(id => { const e = getEq(id); if (!e) return; (avgPorTipo[e.tipo] = avgPorTipo[e.tipo] || []).push(per); }); });
+  return coEq().filter(e => !/baja/i.test(e.estado || '')).map(e => {
+    const vida = Number(cfg.vida[e.tipo]); if (!vida) return null;
+    const comp = e.compra_id ? getComp(e.compra_id) : null;
+    const base = e.fecha_recepcion || comp?.fecha; if (!base) return null;
+    const ren = new Date(base + 'T12:00:00'); if (isNaN(ren)) return null; ren.setFullYear(ren.getFullYear() + vida);
+    if (ren > lim) return null;
+    const lista = avgPorTipo[e.tipo] || [];
+    const costo = Number(cfg.costo[e.tipo]) || (lista.length ? Math.round(lista.reduce((a, b) => a + b, 0) / lista.length) : 0);
+    return { e, ren, vencido: ren < hoy, costo };
+  }).filter(Boolean).sort((a, b) => a.ren - b.ren);
+}
+
+// ── Aprobación de compras ──
+function gerPuedeAprobar(){
+  if (!cloudMode) return true;
+  const me = (currentUser?.email || '').toLowerCase();
+  return _esAdminEmpresa() || gerCfg().aprobadores.map(x => String(x).toLowerCase()).includes(me);
+}
+// Al guardar una compra: si supera el monto de aprobación y no tiene estado, queda "por aprobar".
+function gerMarcarAprobacion(c){
+  if (!c) return;
+  const u = gerCfg().umbral;
+  if (u > 0 && (Number(c.monto) || 0) >= u && !c.aprobacion) c.aprobacion = 'pendiente';
+}
+function aprobBadge(c){
+  if (!c || !c.aprobacion) return '';
+  const m = { pendiente:['#f59e0b','⏳ Por aprobar'], aprobada:['#10b981','✔ Aprobada'], rechazada:['#ef4444','✖ Rechazada'] }[c.aprobacion];
+  return m ? ' <span class="badge" style="background:' + m[0] + '22;color:' + m[0] + ';font-size:10px">' + m[1] + '</span>' : '';
+}
+async function aprobarCompra(id, decision){
+  const c = DB.compras.find(x => x.id === id); if (!c) return;
+  if (!gerPuedeAprobar()) { toast('No tienes permiso para aprobar compras', 'err'); return; }
+  const nota = decision === 'rechazada' ? (prompt('Motivo del rechazo (opcional):') ?? null) : '';
+  if (nota === null) return;
+  if (cloudMode && sb) {
+    const { data, error } = await sb.rpc('aprobar_compra', { p_id:id, p_decision:decision, p_nota:nota || '' });
+    if (error || (data && data.ok === false)) { toast('No se pudo registrar: ' + ((data && data.error) || error?.message || ''), 'err'); return; }
+  }
+  c.aprobacion = decision; c.aprobado_por = currentUser?.nombre || currentUser?.email || ''; c.aprobado_en = new Date().toISOString(); c.aprobacion_nota = nota || '';
+  addLog(decision === 'aprobada' ? 'Aprobó compra' : 'Rechazó compra', 'compras', id);
+  toast(decision === 'aprobada' ? 'Compra aprobada ✓' : 'Compra rechazada');
+  go(document.querySelector('.nav-item.on')?.dataset.m || 'gerencial');
+}
+
+// ── Render del panel ──
+function _incRenderGerencial(){
+  const mes = _inc.mes, ant = _gerMesAnt(mes), cfg = gerCfg();
+  const r = incFilasMes(mes), rAnt = incFilasMes(ant);
+  const gastos = _gerGastos();
+  const gMes = _gerSuma(gastos, x => x.mes === mes), gAnt = _gerSuma(gastos, x => x.mes === ant);
+  const anio = String(cfg.anio), gAnio = _gerSuma(gastos, x => x.mes.startsWith(anio));
+  const pct = cfg.presupuesto_anual ? gAnio / cfg.presupuesto_anual : null;
+  // Impacto en la operación
+  const imp = incTicketsCo().filter(s => s.impacto === 'detiene_venta' && _gerYM(s.fecha) === mes);
+  const impAnt = incTicketsCo().filter(s => s.impacto === 'detiene_venta' && _gerYM(s.fecha) === ant);
+  const hImp = imp.reduce((a, s) => a + _gerHorasImpacto(s), 0), hImpAnt = impAnt.reduce((a, s) => a + _gerHorasImpacto(s), 0);
+  const porAprobar = coComp().filter(c => c.aprobacion === 'pendiente');
+  const renov = gerRenovacion();
+  const garant = coEq().filter(e => { const d = diasGarantia(e); return d !== null && d >= 0 && d <= 90 && !/baja/i.test(e.estado || ''); });
+  const lics = coLic().filter(l => l.vence && daysUntil(l.vence) >= 0 && daysUntil(l.vence) <= 60);
+
+  // KPIs
+  const kpis = '<div class="g4" style="margin-bottom:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">' +
+    _gerKpi('Tickets del mes', r.total.ingresados, _gerVar(r.total.ingresados, rAnt.total.ingresados), 'blue') +
+    _gerKpi('Cumplimiento de metas', _incPct(r.total.cGlobal), '<span style="font-size:11px;color:var(--t3)">mes anterior ' + _incPct(rAnt.total.cGlobal) + '</span>', r.total.cGlobal != null && r.total.cGlobal < 0.8 ? 'red' : 'green') +
+    _gerKpi('Venta detenida', _gerFmtH(hImp), '<span style="font-size:11px;color:var(--t3)">' + imp.length + ' incidente(s) · mes ant. ' + _gerFmtH(hImpAnt) + '</span>', hImp > 0 ? 'red' : 'green') +
+    _gerKpi('Gasto TI del mes', fCLP(gMes), _gerVar(gMes, gAnt), 'purple') +
+    _gerKpi('Presupuesto ' + anio, pct == null ? '—' : Math.round(pct * 100) + '%', pct == null ? '<span style="font-size:11px;color:var(--t3)">sin presupuesto cargado</span>' : '<span style="font-size:11px;color:var(--t3)">' + fCLP(gAnio) + ' de ' + fCLP(cfg.presupuesto_anual) + '</span>', pct != null && pct >= 0.8 ? 'red' : 'blue') +
+    _gerKpi('Compras por aprobar', porAprobar.length, porAprobar.length ? '<span style="font-size:11px;color:var(--t3)">' + fCLP(porAprobar.reduce((a, c) => a + (Number(c.monto) || 0), 0)) + '</span>' : '', porAprobar.length ? 'yellow' : 'green') +
+  '</div>';
+
+  const alertaPres = pct != null && pct >= 0.8
+    ? '<div class="card" style="margin-bottom:12px;border:1px solid var(--red)"><div style="font-size:12.5px">&#9888;&#65039; El gasto TI de ' + anio + ' ya va en <b>' + Math.round(pct * 100) + '%</b> del presupuesto anual.</div></div>' : '';
+
+  // Locales: fallas + impacto
+  const filasLoc = r.filas.map(f => {
+    const it = imp.filter(s => (s.local_id || '') === f.id);
+    return { f, nImp: it.length, hImp: it.reduce((a, s) => a + _gerHorasImpacto(s), 0) };
+  }).sort((a, b) => (b.hImp - a.hImp) || (b.f.ingresados - a.f.ingresados));
+  const tablaLoc = _gerTabla(_gerTh('Local') + _gerTh('Tickets', 1) + _gerTh('Cumpl. global', 1) + _gerTh('Reincidencias', 1) + _gerTh('Detuvieron la venta', 1) + _gerTh('Horas de venta afectadas', 1),
+    filasLoc.map(x => _gerTr(_gerTd(escHtml(x.f.nombre)) + _gerTd(x.f.ingresados, 1) + _gerTd(_incPct(x.f.cGlobal), 1) + _gerTd(x.f.reinc, 1) + _gerTd(x.nImp, 1) + _gerTd(x.hImp ? '<b style="color:var(--red)">' + _gerFmtH(x.hImp) + '</b>' : '—', 1))).join('') +
+    _gerTr(_gerTd('TOTAL', 0, 1) + _gerTd(r.total.ingresados, 1, 1) + _gerTd(_incPct(r.total.cGlobal), 1, 1) + _gerTd(r.total.reinc, 1, 1) + _gerTd(imp.length, 1, 1) + _gerTd(_gerFmtH(hImp), 1, 1), true));
+
+  // Costo TI por local, últimos 6 meses
+  const meses = []; let m = mes; for (let i = 0; i < 6; i++) { meses.unshift(m); m = _gerMesAnt(m); }
+  const locs = _incSedes().map(x => ({ id:x.id, nombre:x.nombre })); if (gastos.some(g => !g.local && meses.includes(g.mes))) locs.push({ id:'', nombre:'Sin local' });
+  const celda = (lid, ms) => _gerSuma(gastos, g => g.local === lid && g.mes === ms);
+  const tablaCosto = _gerTabla(_gerTh('Local') + meses.map(x => _gerTh(_gerMesLbl(x), 1)).join('') + _gerTh('Total 6 meses', 1) + (Object.keys(cfg.presupuesto_local).length ? _gerTh('Presup. ' + anio, 1) + _gerTh('Ejecutado ' + anio, 1) : ''),
+    locs.map(l => {
+      const tot = meses.reduce((a, x) => a + celda(l.id, x), 0);
+      const pl = Number(cfg.presupuesto_local[l.id]) || 0, ej = _gerSuma(gastos, g => g.local === l.id && g.mes.startsWith(anio));
+      return _gerTr(_gerTd(escHtml(l.nombre)) + meses.map(x => { const v = celda(l.id, x); return _gerTd(v ? fCLP(v) : '—', 1); }).join('') + _gerTd(fCLP(tot), 1, 1) +
+        (Object.keys(cfg.presupuesto_local).length ? _gerTd(pl ? fCLP(pl) : '—', 1) + _gerTd(pl ? '<span style="color:' + (ej / pl >= 0.8 ? 'var(--red)' : 'inherit') + '">' + Math.round(ej / pl * 100) + '%</span>' : fCLP(ej), 1) : ''));
+    }).join('') +
+    _gerTr(_gerTd('TOTAL', 0, 1) + meses.map(x => _gerTd(fCLP(_gerSuma(gastos, g => g.mes === x)), 1, 1)).join('') + _gerTd(fCLP(_gerSuma(gastos, g => meses.includes(g.mes))), 1, 1) + (Object.keys(cfg.presupuesto_local).length ? _gerTd('', 1) + _gerTd('', 1) : ''), true)) +
+    '<div style="font-size:10.5px;color:var(--t3);margin-top:6px">Incluye compras (según fecha y local de la compra) y mantenciones con costo. No incluye compras rechazadas.</div>';
+
+  // Compras por aprobar
+  const puedeAp = gerPuedeAprobar();
+  const tablaAprob = porAprobar.length ? _gerTabla(_gerTh('Compra') + _gerTh('Fecha') + _gerTh('Proveedor') + _gerTh('Local') + _gerTh('Descripción') + _gerTh('Monto', 1) + _gerTh(''),
+    porAprobar.map(c => _gerTr(_gerTd('<span class="mono" style="cursor:pointer;color:var(--accent)" onclick="verCompra(\'' + c.id + '\')">' + escHtml(c.id) + '</span>') + _gerTd(fDate(c.fecha)) + _gerTd(escHtml(c.proveedor || '')) + _gerTd(escHtml(incLocalNom(c.local_id))) + _gerTd(escHtml((c.descripcion || '').slice(0, 60))) + _gerTd('<b>' + fCLP(c.monto) + '</b>', 1) +
+      _gerTd(puedeAp ? '<div style="display:flex;gap:4px;justify-content:flex-end"><button class="btn-primary btn-xs" onclick="aprobarCompra(\'' + c.id + '\',\'aprobada\')">Aprobar</button><button class="btn-ghost btn-xs" style="color:var(--red)" onclick="aprobarCompra(\'' + c.id + '\',\'rechazada\')">Rechazar</button></div>' : '<span style="font-size:11px;color:var(--t3)">Esperando aprobación</span>', 1))).join(''))
+    : _gerVacio(cfg.umbral ? 'No hay compras esperando aprobación.' : 'Aprobación desactivada: define un monto mínimo en ⚙ Configurar.');
+
+  // Vencimientos
+  const tablaVenc = (garant.length || lics.length) ? _gerTabla(_gerTh('Tipo') + _gerTh('Detalle') + _gerTh('Vence') + _gerTh('Días', 1),
+    garant.map(e => ({ t:'Garantía', d:e.id + ' · ' + (e.tipo || '') + ' ' + (e.marca || '') + ' ' + (e.modelo || ''), f:e.garantia, n:diasGarantia(e) }))
+      .concat(lics.map(l => ({ t:'Licencia', d:(l.soft || '') + (l.costo ? ' · ' + fCLP(l.costo) : ''), f:l.vence, n:daysUntil(l.vence) })))
+      .sort((a, b) => a.n - b.n).slice(0, 12)
+      .map(x => _gerTr(_gerTd(x.t) + _gerTd(escHtml(x.d)) + _gerTd(fDate(x.f)) + _gerTd('<b style="color:' + (x.n <= 30 ? 'var(--red)' : 'inherit') + '">' + x.n + '</b>', 1))).join(''))
+    : _gerVacio('Sin garantías (90 días) ni licencias (60 días) por vencer.');
+
+  // Renovación
+  const totRen = renov.reduce((a, x) => a + x.costo, 0);
+  const tablaRen = renov.length ? _gerTabla(_gerTh('Equipo') + _gerTh('Tipo') + _gerTh('Local') + _gerTh('Renovar desde') + _gerTh('Costo estimado', 1),
+    renov.slice(0, 25).map(x => _gerTr(_gerTd('<span class="mono" style="cursor:pointer;color:var(--accent)" onclick="viewEquipo(\'' + x.e.id + '\')">' + escHtml(x.e.id) + '</span> ' + escHtml((x.e.marca || '') + ' ' + (x.e.modelo || ''))) + _gerTd(escHtml(x.e.tipo || '')) + _gerTd(escHtml(incLocalNom(x.e.local_id))) +
+      _gerTd((x.vencido ? '<b style="color:var(--red)">' : '') + x.ren.toLocaleDateString('es-CL', { month:'short', year:'numeric' }) + (x.vencido ? ' (cumplida)</b>' : '')) + _gerTd(x.costo ? fCLP(x.costo) : '—', 1))).join('') +
+    _gerTr(_gerTd('TOTAL (' + renov.length + ' equipos)', 0, 1) + _gerTd('') + _gerTd('') + _gerTd('') + _gerTd(fCLP(totRen), 1, 1), true)) +
+    (renov.length > 25 ? '<div style="font-size:11px;color:var(--t3);margin-top:6px">Se muestran 25 de ' + renov.length + '.</div>' : '') +
+    '<div style="font-size:10.5px;color:var(--t3);margin-top:6px">Según la vida útil por tipo de equipo y la fecha de recepción (o de compra). El costo es el que configures por tipo o, si no, el promedio pagado por ese tipo.</div>'
+    : _gerVacio('Ningún equipo cumple su vida útil en los próximos 12 meses (o faltan fechas de recepción).');
+
+  const btns = '<button class="btn-ghost btn-sm" onclick="gerImprimir()">&#128424; Informe para gerencia (PDF)</button>' +
+    (_esAdminEmpresa() ? '<button class="btn-secondary btn-sm" onclick="gerConfigurar()">&#9881; Configurar</button>' : '');
+
+  return '<div id="gerPanel">' +
+    '<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px">' +
+      '<div class="fg" style="margin:0"><label>Mes</label><input type="month" value="' + escHtml(mes) + '" onchange="_inc.mes=this.value||_inc.mes;go(document.querySelector(\'.nav-item.on\')?.dataset.m||\'incidentes\')"></div>' +
+      '<div style="flex:1"></div>' + btns +
+    '</div>' +
+    '<div class="ger-print-title" style="display:none"><h1>' + escHtml(co().name || '') + ' — Informe de gestión TI</h1><h2>' + new Date(r.ini).toLocaleDateString('es-CL', { month:'long', year:'numeric' }) + '</h2></div>' +
+    kpis + alertaPres +
+    _gerCard('&#127978; Locales: fallas e impacto en la venta', tablaLoc) +
+    _gerCard('&#128176; Costo de TI por local (últimos 6 meses)', tablaCosto) +
+    _gerCard('&#9203; Compras por aprobar', tablaAprob) +
+    _gerCard('&#128197; Vencimientos próximos', tablaVenc) +
+    _gerCard('&#128260; Plan de renovación de equipos (próximos 12 meses)', tablaRen) +
+  '</div>';
+}
+
+// ── Informe imprimible (usa el mismo contenido del panel) ──
+function gerImprimir(){
+  const el = $('gerPanel'); if (!el) return;
+  const w = window.open('', '_blank'); if (!w) { toast('Permite las ventanas emergentes para imprimir', 'warn'); return; }
+  const clon = el.cloneNode(true);
+  clon.querySelectorAll('button,input,.fg').forEach(x => x.remove());
+  clon.querySelectorAll('.ger-print-title').forEach(x => x.style.display = 'block');
+  w.document.write('<html><head><meta charset="utf-8"><title>Informe de gestión TI</title><style>' +
+    ':root{--t3:#666;--t2:#444;--s2:#f1f1f1;--border:#ddd;--red:#c62828;--accent:#1565c0;--green:#2e7d32}' +
+    'body{font-family:Arial,sans-serif;padding:20px;color:#111;font-size:12px}h1{font-size:18px;margin:0}h2{font-size:13px;color:#555;font-weight:normal;margin:4px 0 14px}' +
+    '.card{border:1px solid #ddd;border-radius:6px;padding:12px;margin-bottom:12px;page-break-inside:avoid}.g4{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}' +
+    '.stat{border:1px solid #ddd;border-radius:6px;padding:8px}.sl{font-size:10px;color:#666;text-transform:uppercase}.sv{font-weight:700}.mono{font-family:monospace}.badge{padding:1px 5px;border-radius:4px}' +
+    'table{width:100%;border-collapse:collapse}</style></head><body>' + clon.innerHTML +
+    '<div style="margin-top:16px;font-size:10px;color:#888">Generado el ' + new Date().toLocaleString('es-CL') + '</div></body></html>');
+  w.document.close(); setTimeout(() => w.print(), 300);
+}
+
+// ── Configuración (presupuesto, aprobación, vida útil) ──
+function gerConfigurar(){
+  if (!_esAdminEmpresa()) { toast('Solo un administrador puede configurar el panel', 'warn'); return; }
+  const c = gerCfg(), sedes = _incSedes();
+  const tipos = [...new Set([...Object.keys(GER_VIDA_DEF), ...coEq().map(e => e.tipo).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'es'));
+  openMo('Configurar panel gerencial',
+    '<div style="font-size:11px;font-weight:700;color:var(--t3);letter-spacing:.5px;margin-bottom:8px">PRESUPUESTO TI</div>' +
+    '<div class="fgrid f2">' +
+      '<div class="fg"><label>Año</label><input type="number" id="gcAnio" value="' + c.anio + '"></div>' +
+      '<div class="fg"><label>Presupuesto anual (CLP)</label><input type="number" id="gcPres" value="' + (c.presupuesto_anual || '') + '" placeholder="0 = sin presupuesto"></div>' +
+    '</div>' +
+    (sedes.length ? '<div class="fg"><label>Presupuesto por local (opcional)</label><div class="fgrid f2">' + sedes.map(s => '<div style="display:flex;gap:6px;align-items:center"><span style="font-size:12px;flex:1">' + escHtml(s.nombre) + '</span><input type="number" class="gcPL" data-id="' + escHtml(s.id) + '" value="' + (c.presupuesto_local[s.id] || '') + '" style="width:130px"></div>').join('') + '</div></div>' : '') +
+    '<div style="font-size:11px;font-weight:700;color:var(--t3);letter-spacing:.5px;margin:14px 0 8px">APROBACIÓN DE COMPRAS</div>' +
+    '<div class="fgrid f2">' +
+      '<div class="fg"><label>Requiere aprobación desde (CLP)</label><input type="number" id="gcUmbral" value="' + (c.umbral || '') + '" placeholder="0 = desactivado"></div>' +
+      '<div class="fg"><label>Correos que pueden aprobar</label><input type="text" id="gcAprob" value="' + escHtml(c.aprobadores.join(', ')) + '" placeholder="finanzas@empresa.cl, gerente@empresa.cl"></div>' +
+    '</div>' +
+    '<div style="font-size:11px;color:var(--t3)">Los administradores siempre pueden aprobar. Los usuarios con rol Gerencia aprueban si su correo está en la lista.</div>' +
+    '<div style="font-size:11px;font-weight:700;color:var(--t3);letter-spacing:.5px;margin:14px 0 8px">VIDA ÚTIL Y COSTO DE REEMPLAZO POR TIPO</div>' +
+    '<div style="max-height:220px;overflow:auto"><table style="width:100%;font-size:12px"><tr><th style="text-align:left">Tipo</th><th>Vida útil (años)</th><th>Costo reemplazo (CLP)</th></tr>' +
+      tipos.map(t => '<tr><td>' + escHtml(t) + '</td><td><input type="number" class="gcVida" data-t="' + escHtml(t) + '" value="' + (c.vida[t] || '') + '" style="width:80px" placeholder="—"></td><td><input type="number" class="gcCosto" data-t="' + escHtml(t) + '" value="' + (c.costo[t] || '') + '" style="width:120px" placeholder="promedio"></td></tr>').join('') +
+    '</table></div>',
+    '<button class="btn btn-secondary" onclick="closeMo()">Cancelar</button><button class="btn btn-primary" onclick="gerGuardarConfig()">Guardar</button>', 'lg');
+}
+function gerGuardarConfig(){
+  const num = v => { const n = Number(v); return isNaN(n) ? 0 : n; };
+  const pl = {}; document.querySelectorAll('.gcPL').forEach(i => { if (num(i.value) > 0) pl[i.dataset.id] = num(i.value); });
+  const vida = {}; document.querySelectorAll('.gcVida').forEach(i => { if (i.value !== '') vida[i.dataset.t] = num(i.value); });
+  const costo = {}; document.querySelectorAll('.gcCosto').forEach(i => { if (num(i.value) > 0) costo[i.dataset.t] = num(i.value); });
+  const emp = co();
+  emp.sla_config = { ...(emp.sla_config || {}), gerencia: {
+    anio: num($('gcAnio')?.value) || new Date().getFullYear(),
+    presupuesto_anual: num($('gcPres')?.value), presupuesto_local: pl,
+    umbral: num($('gcUmbral')?.value),
+    aprobadores: ($('gcAprob')?.value || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(x => x.includes('@')),
+    vida, costo,
+  } };
+  if (typeof syncEmpresa === 'function') syncEmpresa(emp);
+  addLog('Configuró panel gerencial', 'incidentes', '');
+  closeMo(); toast('Configuración guardada ✓'); go(document.querySelector('.nav-item.on')?.dataset.m || 'incidentes');
+}
+function renderGerencial(){ _inc.tab = 'ger'; return renderIncidentes(); }
+
 function renderIncidentes() {
   if (!hayEmpresa()) return '<div class="empty-state"><div class="ei">&#127970;</div>Crea o selecciona una empresa para ver los indicadores</div>';
-  const tabs = [['indic','Indicadores por local'],['recur','Fallas recurrentes'],['acc','Acciones correctivas']];
+  const tabs = [['ger','&#128188; Panel gerencial'],['indic','Indicadores por local'],['recur','Fallas recurrentes'],['acc','Acciones correctivas']];
   const cab = '<div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">' + tabs.map(t =>
     '<button class="btn-' + (_inc.tab === t[0] ? 'primary' : 'ghost') + ' btn-sm" onclick="incTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div>';
-  return cab + (_inc.tab === 'recur' ? _incRenderRecurrentes() : _inc.tab === 'acc' ? _incRenderAcciones() : _incRenderIndicadores());
+  return cab + (_inc.tab === 'ger' ? _incRenderGerencial() : _inc.tab === 'recur' ? _incRenderRecurrentes() : _inc.tab === 'acc' ? _incRenderAcciones() : _incRenderIndicadores());
 }
 
 function _incRenderIndicadores() {
@@ -12884,7 +13228,7 @@ function renderSoporte() {
         (co().sedes||[]).map(x=>'<option value="'+escHtml(x.id)+'"'+(_sop.local===x.id?' selected':'')+'>'+escHtml(x.nombre)+'</option>').join('')+
         '<option value="__sin__"'+(_sop.local==='__sin__'?' selected':'')+'>Sin local</option>'+
       '</select>'+
-             '<span style="margin-left:auto;display:flex;gap:6px">'+(_esTecnicoOSup()?'<button class="btn btn-primary btn-xs" onclick="abrirNuevoTicket()">＋ Nuevo ticket</button>':'')+'<button class="btn btn-ghost btn-xs" onclick="go(\'incidentes\')">📊 Indicadores</button>'+(_esAdminEmpresa()?'<button class="btn btn-ghost btn-xs" onclick="abrirConfigSla()">⚙️ Compromisos</button>':'')+'</span>'+
+             '<span style="margin-left:auto;display:flex;gap:6px">'+(_puedeCrearOperativo()?'<button class="btn btn-primary btn-xs" onclick="abrirNuevoTicket()">＋ Nuevo ticket</button>':'')+'<button class="btn btn-ghost btn-xs" onclick="go(\'incidentes\')">📊 Indicadores</button>'+(_esAdminEmpresa()?'<button class="btn btn-ghost btn-xs" onclick="abrirConfigSla()">⚙️ Compromisos</button>':'')+'</span>'+
     '</div>'+
 
     // Kanban
@@ -13090,8 +13434,8 @@ function convertirATarea(id) {
     id: 'T-'+Date.now(), co: DB.co,
     titulo: '[Soporte] '+s.titulo,
     desc: s.desc+'\n\nSolicitante: '+s.nombre+' ('+s.email+')',
-    estado: 'pending', prio: s.prioridad==='alta'?'high':s.prioridad==='baja'?'low':'medium',
-    asig: '', limite: '', cat: 'Soporte',
+    estado: 'pending', prio: s.prioridad==='alta'?'alta':s.prioridad==='baja'?'baja':'media',
+    asig: '', limite: '', cat: 'Soporte', solicitante: s.nombre||'',
     eq_id: s.equipo_id||'', creado: new Date().toISOString(),
   };
   DB.tareas.push(tarea);

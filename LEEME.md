@@ -8,6 +8,10 @@ Contenido:
 - `supabase/02_notificaciones.sql` + `supabase/functions/notificar/` → avisos push/correo (opcional).
 - `supabase/03_primer_superadmin.sql` → primer usuario.
 - `supabase/04_endurecimiento.sql` → seguridad (ejecutar después del 03): solo entran correos registrados en Usuarios, protege la clave del portal y las notificaciones.
+- `supabase/05_tareas_solicitante.sql` → campo "Solicitado por" en tareas.
+- `supabase/07_panel_gerencial.sql` → panel gerencial: impacto en la venta, aprobación de compras y rol Gerencia.
+- `supabase/08_gerencia_crear.sql` → Gerencia puede crear tareas, tickets y registrar mantenciones (sin editar equipos ni eliminar).
+- `supabase/functions/calendario/` → calendario iCal opcional para Google Calendar (requiere el token `calendario_token` en `app_config`).
 - `.github/workflows/deploy.yml` → publica en GitHub Pages y genera `version.json` solo.
 
 > El SQL se reconstruyó desde el código de la app (no desde una base existente) y se probó en un Postgres de simulación. **Pruébalo primero en un proyecto Supabase de prueba** antes de usarlo en el del cliente.

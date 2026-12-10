@@ -12,7 +12,7 @@
 // scope real del Service Worker (self.registration.scope), así el mismo
 // sw.js funciona igual en https://USUARIO.github.io/REPO/ que en
 // https://tu-dominio.cl/ sin tener que mantener dos versiones.
-const CACHE = 'itcontrol-v63'; // v63: notificaciones Buffet Express
+const CACHE = 'itcontrol-v64'; // v64: gerencia crea tareas, tickets y mantenciones
 const BASE = self.registration.scope; // termina siempre en "/"
 const ASSETS_PRECARGA = [
     BASE,
